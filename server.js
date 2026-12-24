@@ -200,5 +200,26 @@ setInterval(()=>{
  }
  persist();broadcast()
 },5000);
-setInterval(()=>{const ai=Object.values(world.countries).filter(c=>c.ai);for(const c of ai){const choice=(world.day+world.hour+c.name.length)%4;if(choice===0&&c.treasury>3){c.investment++;c.treasury-=12;c.gdp+=1.2}else if(choice===1&&c.treasury>2){c.research++;c.treasury-=9;c.gdp+=.7}else if(choice===2){c.treasury+=.03;c.relations++}else c.treasury+=.02}persist();broadcast()},60000);
+setInterval(()=>{
+ const ai=Object.values(world.countries).filter(c=>c.ai);
+ for(const c of ai){
+  const choice=(world.day+world.hour+c.name.length)%6;
+  const investmentCost=Math.max(.12,c.gdp*.00022);
+  const researchCost=Math.max(.1,c.gdp*.00018);
+  const buildingCost=Math.max(.12,c.gdp*.00028);
+  if(choice===0&&c.treasury>investmentCost){c.treasury-=investmentCost;c.investment++;c.gdp+=Math.max(.05,c.gdp*.00002)}
+  else if(choice===1&&c.treasury>researchCost){c.treasury-=researchCost;c.research++;const branch=['defense','software','green','logistics','medicine'][world.day%5];c.tech[branch]++}
+  else if(choice===2&&c.treasury>buildingCost){c.treasury-=buildingCost;const kind=['farm','power','factory','port','hospital','university'][world.hour%6];c.buildings[kind]=(c.buildings[kind]||0)+1;if(kind==='factory')c.industry++;if(kind==='farm')world.markets.food.supply=clamp(world.markets.food.supply+.5,20,180);c.gdp+=Math.max(.02,c.gdp*.00001)}
+  else if(choice===3){c.relations++;c.stability=clamp(c.stability+.15,0,100);c.support=clamp(c.support+.1,0,100);c.treasury+=Math.max(.02,c.gdp*.000001)}
+  else if(choice===4){
+   const players=Object.values(world.countries).filter(x=>x.human);
+   const target=players[(world.day+c.name.length)%Math.max(1,players.length)];
+   const already=world.tradeRoutes.some(x=>x.from===c.name&&x.to===target?.name&&['pending','active'].includes(x.status));
+   if(target&&!already){const commodity=['food','oil','gas','rareEarths','chips'][c.name.length%5];const route={id:Date.now()+Math.random(),from:c.name,to:target.name,commodity,dailyValue:Math.max(.02,c.gdp*.000015),daysRemaining:10,status:'pending',createdDay:world.day};world.tradeRoutes.push(route);notice(target.name,c.name+' ülkesi sana '+commodity+' ticaret rotası teklif etti.')}
+   else c.treasury+=Math.max(.02,c.gdp*.000001)
+  }else c.treasury+=Math.max(.02,c.gdp*.000001);
+  for(const route of world.tradeRoutes.filter(x=>x.to===c.name&&x.status==='pending')){route.status='active';notice(route.from,c.name+' ticaret rotanı otomatik kabul etti.');}
+ }
+ persist();broadcast()
+},60000);
 server.listen(PORT,()=>console.log('UDB World server listening on '+PORT));
