@@ -1,32 +1,19 @@
-# UDB Online — gerçek zamanlı ülke simülasyonu
+# UDB World
 
-## Teknoloji
-- Node.js HTTP sunucusu
-- WebSocket (`ws`) ile gerçek zamanlı durum ve sohbet yayını
-- JSON dosyasına sunucu tarafında dünya kaydı
-- Tek sayfalı, mobil uyumlu 2D dünya arayüzü
+Android APK wrapper + one shared real-time multiplayer server.
 
-## Yerelde çalıştırma
-```bash
-npm install
-npm start
-```
-Ardından `http://localhost:3000` adresini açın.
+- 17 human-selectable countries from the initial player list.
+- Remaining independent / UN member countries are initialized as AI countries.
+- AI countries make periodic economy, investment, research and diplomacy decisions.
+- Shared world state and chat are synchronized over WebSocket.
+- Android APK is built by GitHub Actions and connects automatically to the Render server.
 
-## İnternete dağıtım
-GitHub Pages yalnızca statik dosya sunar; WebSocket sunucusu çalıştıramaz. Bu depo `render.yaml` ile Render Web Service dağıtımına hazırlandı:
-1. Render hesabında New > Blueprint seçin.
-2. Bu GitHub deposunu bağlayın.
-3. `render.yaml` ayarlarını onaylayıp servisi oluşturun.
-4. Render'ın verdiği `https://...onrender.com` adresini açın. `/health` uç noktası sunucu durumunu gösterir.
+## Server
+Render Web Service: Node runtime, build `npm install`, start `npm start`.
+The server listens on `process.env.PORT`. Health endpoint: `/health`.
 
-## Şu an çalışan çok oyunculu özellikler
-- WebSocket bağlantısı ve çevrimiçi oyuncu sayısı
-- 17 ülke için tek lider oturumu
-- Aynı sunucu dünya durumunun tüm bağlı istemcilere yayınlanması
-- Dünya sohbeti
-- Sunucu tarafından işlenen yatırım, araştırma, ticaret ve diplomasi demo eylemleri
-- Oyun saati ve basit hazine artışı
+## APK
+Open GitHub > Actions > Build UDB Android APK > Run workflow. Download the `UDB-World-APK` artifact after the workflow succeeds. This is a debug APK for testing, not a Play Store release.
 
-## Sınırlar / sonraki geliştirme
-Bu ilk sunucu sürümü gerçek zamanlı ağ katmanını sağlar; henüz hesap/parola kimlik doğrulaması, yönetici paneli, güvenli oyuncu daveti, gelişmiş ekonomi formülleri, kalıcı veritabanı veya gerçek diplomasi anlaşması akışları yoktur. Şu an ülke seçimi oyuncu kimliğini temsil eder; üretim ortamında hesap doğrulaması eklenmelidir. Render ücretsiz servisleri boşta kaldığında uykuya geçebilir ve yerel JSON dosyası yeniden dağıtımda kalıcı olmayabilir; kalıcı dünya için PostgreSQL/managed database bağlanmalıdır.
+## Important
+The current public Render endpoint is not cryptographically restricted to APK installations. An APK can be inspected and its server address extracted. Restricting access to invited players requires server-side account/invite authentication; app-only access cannot be guaranteed by hiding the URL in the APK. Render free filesystem storage may reset on redeploy/restart; use managed PostgreSQL for durable world saves.
