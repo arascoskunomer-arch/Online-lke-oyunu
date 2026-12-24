@@ -165,18 +165,19 @@ if(m.type==='action'){
 }
 });ws.on('close',()=>{const s=clients.get(ws);if(s?.country){const c=world.countries[s.country];if(c){c.online=false;c.leader=null;world.chat.push('⚪ '+c.name+' liderinin bağlantısı kesildi.')}}clients.delete(ws);persist();broadcast()})});
 setInterval(()=>{
- world.minute=(world.minute+12)%60;if(world.minute===0)world.hour++;if(world.hour>=24){world.hour=0;world.day++;snapshot();marketTick();for(const c of Object.values(world.countries)){
+ world.hour++;world.minute=(world.minute+12)%60;if(world.hour>=24){world.hour=0;world.day++;snapshot();marketTick();for(const c of Object.values(world.countries)){
   const b=c.budget,spend=(b.defense+b.health+b.education+b.infrastructure+b.social+b.research)/100;
   const effectiveTax=(c.taxes.income*.4+c.taxes.corporate*.3+c.taxes.customs*.1+c.taxes.vat*.2);const taxFactor=(c.taxRate/15)*(effectiveTax/15);
   const buildings=c.buildings||{farm:0,power:0,factory:0,port:0,hospital:0,university:0};
   const projectIncome=c.gdp*((buildings.farm||0)*.000003+(buildings.power||0)*.000004+(buildings.factory||0)*.000009+(buildings.port||0)*.000008+(buildings.hospital||0)*.000002+(buildings.university||0)*.000003);
-  const income=Math.max(.02,c.gdp*.00018)*clamp(taxFactor,.45,1.8)*(1-c.inflation/250)+projectIncome;
+  const tradeIncome=world.tradeRoutes.filter(x=>x.status==='active'&&x.from===c.name).reduce((sum,x)=>sum+(x.dailyValue||0)*.75,0);
+  const tradeExpense=world.tradeRoutes.filter(x=>x.status==='active'&&x.to===c.name).reduce((sum,x)=>sum+(x.dailyValue||0)*.55,0);
+  const income=Math.max(.02,c.gdp*.00018)*clamp(taxFactor,.45,1.8)*(1-c.inflation/250)+projectIncome+tradeIncome;
   const buildingCount=Object.values(buildings).reduce((sum,n)=>sum+num(n),0);
   const operating=c.gdp*(.000045+b.defense*.00000025+b.health*.00000018+b.education*.00000016+b.infrastructure*.0000002+b.social*.00000015+b.research*.0000002+buildingCount*.00000025);
   const militaryCost=c.activePersonnel/1000000*.002+c.militaryPower*.0001+c.militaryUpkeep;
-  for(const route of world.tradeRoutes.filter(x=>x.status==='active'&&(x.from===c.name||x.to===c.name))){const value=route.dailyValue||0;if(route.from===c.name)c.treasury-=value*.35;else c.treasury+=value;}
-  const net=income-operating-militaryCost;
-  c.lastIncome=Math.round(income*100)/100;c.lastExpenses=Math.round((operating+militaryCost)*100)/100;c.lastNet=Math.round(net*100)/100;
+  const net=income-operating-militaryCost-tradeExpense;
+  c.lastIncome=Math.round(income*100)/100;c.lastExpenses=Math.round((operating+militaryCost+tradeExpense)*100)/100;c.lastNet=Math.round(net*100)/100;
   c.treasury=Math.round(Math.max(0,c.treasury+net)*100)/100;
   c.treasury=Math.min(c.treasury,Math.max(c.gdp*.15,20));
   c.stability=clamp(c.stability+(b.health+b.education+b.social>50?.15:-.08),0,100);
