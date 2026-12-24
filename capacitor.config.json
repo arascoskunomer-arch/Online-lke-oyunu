@@ -1,0 +1,10 @@
+{
+  "appId": "com.synexium.udbworld",
+  "appName": "UDB World",
+  "webDir": "www",
+  "server": {
+    "url": "https://online-lke-oyunu.onrender.com",
+    "cleartext": false,
+    "androidScheme": "https"
+  }
+}
