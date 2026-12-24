@@ -65,6 +65,7 @@ function selectCountry(i){
 function buildMap(){
  const layer=$('countryShapes');
  countries.forEach((c,i)=>{
+  const option=document.createElement('option');option.value=String(i);option.textContent=c[1]+' '+c[0]+' — '+c[2];$('countrySelect').append(option);
   const g=document.createElementNS('http://www.w3.org/2000/svg','g');
   const e=document.createElementNS('http://www.w3.org/2000/svg','ellipse');
   e.setAttribute('cx',c[5]);e.setAttribute('cy',c[6]);e.setAttribute('rx',Math.max(17,c[7]));e.setAttribute('ry',Math.max(15,c[8]));
@@ -92,7 +93,7 @@ function connect(){
  ws.onerror=()=>{$('conn').textContent='Sunucuya erişilemiyor'};
  ws.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch{return}
   if(m.type==='snapshot'){state=m;render()}
-  if(m.type==='joined'){joined=true;me=m.country;$('joinStatus').textContent=me+' olarak bağlandın.';$('joinStatus').style.color='var(--green)';$('actionStatus').textContent='Ülken yönetimde. Kararlarını verebilirsin.';if(state)render()}
+  if(m.type==='joined'){joined=true;me=m.country;const myIndex=countries.findIndex(c=>c[0]===me);if(myIndex>=0)selectCountry(myIndex);$('joinStatus').textContent=me+' olarak bağlandın.';$('joinStatus').style.color='var(--green)';$('actionStatus').textContent='Ülken yönetimde. Kararlarını verebilirsin.';if(state)render()}
   if(m.type==='error'){$('joinStatus').textContent=m.message;$('actionStatus').textContent=m.message}
   if(m.type==='event'){if(state)render()}
  };
