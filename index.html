@@ -108,7 +108,8 @@ function connect(){
   if(m.type==='snapshot'){state=m;render()}
   if(m.type==='joined'){joined=true;me=m.country;const myIndex=countries.findIndex(c=>c[0]===me);if(myIndex>=0)selectCountry(myIndex);$('joinStatus').textContent=me+' olarak bağlandın.';$('joinStatus').style.color='var(--green)';$('actionStatus').textContent='Ülken yönetimde. Kararlarını verebilirsin.';if(state)render()}
   if(m.type==='error'){$('joinStatus').textContent=m.message;$('actionStatus').textContent=m.message}
-  if(m.type==='event'){if(state)render()}\n  if(m.type==='intel_result'){const p=$('featureStatus');if(p)p.textContent=m.target+' raporu: Hazine '+fmt(m.report.treasury)+' · GSYH '+fmt(m.report.gdp)+' · İstikrar '+fmt(m.report.stability)+' · Araştırma '+fmt(m.report.research)}
+  if(m.type==='event'){if(state)render()}
+  if(m.type==='intel_result'){const p=$('featureStatus');if(p)p.textContent=m.target+' raporu: Hazine '+fmt(m.report.treasury)+' · GSYH '+fmt(m.report.gdp)+' · İstikrar '+fmt(m.report.stability)+' · Araştırma '+fmt(m.report.research)}
  };
 }
 $('countrySelect').addEventListener('change',e=>{const i=Number.parseInt(e.target.value,10);if(Number.isInteger(i))selectCountry(i)});
