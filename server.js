@@ -14,12 +14,12 @@ function trName(c){return aliases[c.name.common]||c.translations?.tur?.common||c
 function countryList(){const list=allCountries.filter(c=>c.unMember||c.independent).map(c=>({name:trName(c),english:c.name.common,lat:c.latlng?.[0]??0,lon:c.latlng?.[1]??0,code:c.cca2,playable:playable.has(trName(c))})).filter(c=>c.name);const coords={'İskoçya':[56,-4],'İngiltere':[52,-1],'ABD':[39,-98],'Çin':[35,103],'Brezilya':[-10,-52],'Meksika':[23,-102],'Japonya':[36,138],'İran':[32,53],'Türkiye':[39,35],'Güney Afrika':[-29,24],'İtalya':[42,12],'Irak':[33,44],'Arjantin':[-34,-64],'Fas':[32,-6],'Kazakistan':[48,68],'Portekiz':[39,-8],'İsviçre':[47,8]};for(const p of seed){if(!list.some(c=>c.name===p[0])){const xy=coords[p[0]]||[0,0];list.push({name:p[0],english:p[0],lat:xy[0],lon:xy[1],code:'',playable:true})}}return list}
 function fresh(){const countries={};for(const c of countryList()){const p=playable.get(c.name);countries[c.name]={name:c.name,english:c.english,lat:c.lat,lon:c.lon,code:c.code,pop:p?.[2]||1,gdp:p?.[3]||25,treasury:p?Math.max(20,Math.round(p[3]*.025*100)/100):20,leader:null,online:false,human:!!p,ai:!p,investment:0,research:0,relations:0,taxRate:15,welfare:1,industry:0,stability:70,pin:null}}return{day:1,hour:8,countries,chat:['UDB World sunucusu başlatıldı.'],events:['Dünya simülasyonu başladı.']}}
 let world=fresh();try{if(fs.existsSync(SAVE)){const saved=JSON.parse(fs.readFileSync(SAVE,'utf8'));world={...world,...saved,countries:{...fresh().countries,...(saved.countries||{})}}}}catch(e){console.error('Kayıt okunamadı:',e.message)}
-if((world.economyVersion||0)<3){
+if((world.economyVersion||0)<4){
  for(const c of Object.values(world.countries)){
   const baseline=Math.max(20,c.gdp*.02);
   c.treasury=Math.round(Math.max(Number(c.treasury)||0,baseline)*100)/100;
  }
- world.economyVersion=3;persist()
+ world.economyVersion=4;persist()
 }
 for(const c of Object.values(world.countries)){
  if(!Number.isFinite(c.taxRate))c.taxRate=15;if(!Number.isFinite(c.welfare))c.welfare=1;if(!Number.isFinite(c.industry))c.industry=0;if(!Number.isFinite(c.stability))c.stability=70;
@@ -165,13 +165,14 @@ if(m.type==='action'){
 }
 });ws.on('close',()=>{const s=clients.get(ws);if(s?.country){const c=world.countries[s.country];if(c){c.online=false;c.leader=null;world.chat.push('⚪ '+c.name+' liderinin bağlantısı kesildi.')}}clients.delete(ws);persist();broadcast()})});
 setInterval(()=>{
- world.hour++;world.minute=(world.minute+12)%60;if(world.hour>=24){world.hour=0;world.day++;snapshot();marketTick();for(const c of Object.values(world.countries)){
+ world.hour++;world.minute=0;if(world.hour>=24){world.hour=0;world.day++;snapshot();marketTick();for(const c of Object.values(world.countries)){
   const b=c.budget,spend=(b.defense+b.health+b.education+b.infrastructure+b.social+b.research)/100;
   const effectiveTax=(c.taxes.income*.4+c.taxes.corporate*.3+c.taxes.customs*.1+c.taxes.vat*.2);const taxFactor=(c.taxRate/15)*(effectiveTax/15);
   const buildings=c.buildings||{farm:0,power:0,factory:0,port:0,hospital:0,university:0};
   const projectIncome=c.gdp*((buildings.farm||0)*.000003+(buildings.power||0)*.000004+(buildings.factory||0)*.000009+(buildings.port||0)*.000008+(buildings.hospital||0)*.000002+(buildings.university||0)*.000003);
   const tradeIncome=world.tradeRoutes.filter(x=>x.status==='active'&&x.from===c.name).reduce((sum,x)=>sum+(x.dailyValue||0)*.75,0);
   const tradeExpense=world.tradeRoutes.filter(x=>x.status==='active'&&x.to===c.name).reduce((sum,x)=>sum+(x.dailyValue||0)*.55,0);
+  c.lastProjectIncome=Math.round(projectIncome*100)/100;
   const income=Math.max(.02,c.gdp*.00018)*clamp(taxFactor,.45,1.8)*(1-c.inflation/250)+projectIncome+tradeIncome;
   const buildingCount=Object.values(buildings).reduce((sum,n)=>sum+num(n),0);
   const operating=c.gdp*(.000045+b.defense*.00000025+b.health*.00000018+b.education*.00000016+b.infrastructure*.0000002+b.social*.00000015+b.research*.0000002+buildingCount*.00000025);
