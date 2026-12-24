@@ -67,7 +67,7 @@ const countries=[
 ["Portekiz","🇵🇹","Melih","10,5 milyon","300 milyar $",480,250,10,18,"#4a9a74"],
 ["İsviçre","🇨🇭","Aras","8,9 milyon","950 milyar $",535,225,15,12,"#9d8a9f"],
 ["İskoçya","🏴","Baran","5,5 milyon","260 milyar $",500,145,14,16,"#777ab9"]];
-let state=null,selected=6,ws=null,joined=false,me=null,zoom=1,objective=null,inbox=[];
+let state=null,selected=6,ws=null,joined=false,me=null,zoom=1,objective=null,inbox=[],activePage=0,refreshPanel=false;
 const $=id=>document.getElementById(id);
 const fmt=n=>Number(n||0).toLocaleString('tr-TR',{maximumFractionDigits:2});
 function selectCountry(i){
@@ -105,6 +105,7 @@ function render(){
  selectCountry(selected);
  $('events').innerHTML='';(state.events||[]).slice(-12).reverse().forEach(ev=>{const d=document.createElement('div');d.textContent=typeof ev==='string'?ev:('Gün '+ev.day+' · '+String(ev.hour).padStart(2,'0')+':00 — '+ev.message);$('events').append(d)});
  $('chat').innerHTML='';(state.chat||[]).slice(-25).forEach(addChat);
+ if(refreshPanel&&activePage>0){refreshPanel=false;openPage(activePage,false)}
 }
 function connect(){
  const proto=location.protocol==='https:'?'wss':'ws';ws=new WebSocket(proto+'://'+location.host);
@@ -114,7 +115,7 @@ function connect(){
  ws.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch{return}
   if(m.type==='snapshot'){state=m;if(m.objective)objective=m.objective;render()}
   if(m.type==='joined'){joined=true;me=m.country;objective=m.objective||null;inbox=Array.isArray(m.inbox)?m.inbox:[];const myIndex=countries.findIndex(c=>c[0]===me);if(myIndex>=0)selectCountry(myIndex);$('joinStatus').textContent=me+' olarak bağlandın.';$('joinStatus').style.color='var(--green)';$('actionStatus').textContent='Ülken yönetimde. Kararlarını verebilirsin.';if(state)render()}
-  if(m.type==='error'){$('joinStatus').textContent=m.message;$('actionStatus').textContent=m.message;const p=$('featureStatus');if(p)p.textContent=m.message}
+  if(m.type==='error'){refreshPanel=false;$('joinStatus').textContent=m.message;$('actionStatus').textContent=m.message;const p=$('featureStatus');if(p)p.textContent=m.message;document.querySelectorAll('[data-do]').forEach(b=>{if(b.dataset.label)b.textContent=b.dataset.label})}
   if(m.type==='event'){if(state)render()}
   if(m.type==='intel_result'){const p=$('featureStatus');if(p)p.textContent=m.target+' raporu: Hazine '+fmt(m.report.treasury)+' · GSYH '+fmt(m.report.gdp)+' · İstikrar '+fmt(m.report.stability)+' · Araştırma '+fmt(m.report.research)}
   if(m.type==='private_note'){inbox.push(m.note);const p=$('featureStatus');if(p)p.textContent='Yeni özel diplomasi bildirimi: '+(m.note.message||'Gizli protokol teklifi')}
@@ -130,11 +131,12 @@ const pages=['Dünya','Ülke Yönetimi','Ekonomi ve Finans','Diplomasi ve İttif
 function esc(v){return String(v??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))}
 function field(label,name,value,type='text'){return '<div class="formbox"><label>'+label+'</label><input data-field="'+name+'" type="'+type+'" value="'+esc(value)+'"></div>'}
 function selField(label,name,items,value){return '<div class="formbox"><label>'+label+'</label><select data-field="'+name+'">'+items.map(x=>'<option value="'+esc(x[0])+'" '+(x[0]===value?'selected':'')+'>'+esc(x[1])+'</option>').join('')+'</select></div>'}
-function act(name,label){return '<button class="primary" data-do="'+name+'">'+label+'</button>'}
+function act(name,label){return '<button class="primary" data-do="'+name+'" data-label="'+label+'">'+label+'</button>'}
 function table(headers,rows){return '<table class="dataTable"><thead><tr>'+headers.map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+rows.map(row=>'<tr>'+row.map(x=>'<td>'+esc(x)+'</td>').join('')+'</tr>').join('')+'</tbody></table>'}
-function openPage(i){
+function openPage(i,scroll=true){
+ activePage=i;
  document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',Number(b.dataset.page)===i));
- const p=$('featurePanel');if(i===0){p.style.display='none';document.querySelector('.mapcard').scrollIntoView({behavior:'smooth',block:'start'});return}
+ const p=$('featurePanel');if(i===0){p.style.display='none';if(scroll)document.querySelector('.mapcard').scrollIntoView({behavior:'smooth',block:'start'});return}
  const key=me||countries[selected][0],c=state?.countries?.[key]||{},all=state?.countries||{},targetOptions=Object.keys(all).filter(k=>k!==key).sort().map(k=>[k,k]);
  const targetSel=selField('Hedef ülke','target',targetOptions,targetOptions[0]?.[0]);
  const budgets=c.budget||{defense:15,health:20,education:20,infrastructure:20,social:15,research:10};
@@ -162,7 +164,7 @@ function openPage(i){
 }
  p.innerHTML='<h3>'+pages[i]+'</h3>'+body+'<div class="toast" id="featureStatus">Kararlar kendi yönettiğin ülkeye uygulanır. Formları kullanıp sunucuya gönder.</div>';p.style.display='block';
  p.querySelectorAll('[data-do]').forEach(b=>b.addEventListener('click',()=>sendPanelAction(b)));
- p.scrollIntoView({behavior:'smooth',block:'nearest'});
+ if(scroll)p.scrollIntoView({behavior:'smooth',block:'nearest'});
 }
 function sendPanelAction(button){
  if(!joined){$('featureStatus').textContent='Önce ülkenle dünyaya katıl.';return}
@@ -209,7 +211,7 @@ function sendPanelAction(button){
  if(action==='patent'||action==='license')m.branch=get('branch');
  if(action==='zone')m.kind=get('kind');
  if(action==='queue_add'){m.command=get('command');m.days=Number(get('days')||1)}
- send(m);button.textContent='Gönderildi';
+ refreshPanel=true;send(m);button.textContent='Gönderildi';
 }
 function setMapLayer(layer){
  const cs=state?.countries||{};
