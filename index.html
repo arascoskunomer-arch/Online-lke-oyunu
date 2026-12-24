@@ -70,9 +70,9 @@ function connect(){
   let m;try{m=JSON.parse(e.data)}catch{return}
   if(m.type==='snapshot'){state=m;render()}
   if(m.type==='joined'){joined=true;me=m.country;$('joinStatus').textContent=me+' olarak bağlandın.';$('joinStatus').className='playerbadge';send({type:'request_snapshot'})}
-  if(m.type==='error')$('joinStatus').textContent=m.message;
+  if(m.type==='error'){$('joinStatus').textContent=m.message;$('actionStatus').textContent=m.message;const fs=$('featureStatus');if(fs)fs.textContent=m.message;}
   if(m.type==='chat')addChat(m.message);
-  if(m.type==='event'){$('actionStatus').textContent=m.message;addChat('🌐 '+m.message)}
+  if(m.type==='event'){$('actionStatus').textContent=m.message;addChat('🌐 '+m.message);if(state)render();}
  };
 }
 $('countrySelect').addEventListener('change',e=>selectCountry(Number(e.target.value)));
@@ -90,14 +90,16 @@ function showFeature(i){
  p.style.display='block';
  const c=state?.countries?.[me||countries[selected][0]];
  let body='';
- if(i===1)body='<p>Ülke: '+(c?.name||countries[selected][0])+'</p><p>Lider: '+(c?.leader||countries[selected][2])+'</p><p>Yatırım seviyesi: '+(c?.investment||0)+'</p><p>Araştırma seviyesi: '+(c?.research||0)+'</p>';
- if(i===2)body='<p>Hazine: '+fmt(c?.treasury)+' milyar $</p><p>GSYH: '+fmt(c?.gdp)+' milyar $</p><p>Gelir sunucu tarafından periyodik eklenir.</p>';
- if(i===3)body='<p>Diplomatik ilişki puanı: '+(c?.relations||0)+'</p>';
- if(i===4)body='<p>Ticaret işlemleri ülke hazinesini etkiler.</p>';
- if(i===5)body='<p>Araştırma seviyesi: '+(c?.research||0)+'</p>';
- if(i===6)body='<p>Yatırım seviyesi: '+(c?.investment||0)+'</p>';
- if(i===7)body='<p>Yasa sistemi henüz uygulanmadı.</p>';
- p.innerHTML='<h3>'+labels[i]+'</h3>'+body+'<p class="notice">İşlemler için önce ülkenle sunucuya bağlan.</p>';
+ const action=(id,label)=>'<button class="action" data-act="'+id+'">'+label+'</button>';
+ if(i===1)body='<p>Ülke: '+(c?.name||countries[selected][0])+'</p><p>Lider: '+(c?.leader||countries[selected][2])+'</p><p>İstikrar: '+fmt(c?.stability)+' / 100</p><p>Yatırım: '+fmt(c?.investment)+' · Araştırma: '+fmt(c?.research)+' · Sanayi: '+fmt(c?.industry)+'</p>'+action('investment','🏗️ Altyapı yatırımı · 5 Mr $')+action('welfare','🏥 Sosyal destek · 4 Mr $');
+ if(i===2)body='<p>Hazine: '+fmt(c?.treasury)+' milyar $</p><p>GSYH: '+fmt(c?.gdp)+' milyar $</p><p>Vergi oranı: %'+fmt(c?.taxRate)+'</p>'+action('tax_raise','Vergiyi artır · +2 puan')+action('tax_lower','Vergiyi azalt · -2 puan');
+ if(i===3)body='<p>Diplomatik ilişki puanı: '+fmt(c?.relations)+'</p><p>İstikrar: '+fmt(c?.stability)+' / 100</p>'+action('diplomacy','🤝 Diplomatik temas · 1 Mr $');
+ if(i===4)body='<p>Ticaret işlemi hazineye gelir sağlar.</p>'+action('trade','🚢 Ticaret anlaşması · 2 Mr $');
+ if(i===5)body='<p>Araştırma seviyesi: '+fmt(c?.research)+'</p>'+action('research','🔬 Araştırma başlat · 3 Mr $');
+ if(i===6)body='<p>Sanayi seviyesi: '+fmt(c?.industry)+'</p>'+action('industry','🏭 Sanayi tesisi geliştir · 7 Mr $');
+ if(i===7)body='<p>Mevcut sosyal destek seviyesi: '+fmt(c?.welfare)+'</p><p>Yasa sistemi ve seçimler henüz sonraki geliştirme aşamasında.</p>'+action('welfare','Sosyal destek programı · 4 Mr $');
+ p.innerHTML='<h3>'+labels[i]+'</h3>'+body+'<p class="notice" id="featureStatus">İşlemler için önce ülkenle sunucuya bağlan. İşlem sonuçları sunucuya kaydedilir.</p>';
+ p.querySelectorAll('[data-act]').forEach(b=>b.addEventListener('click',()=>{if(!joined){$('featureStatus').textContent='Önce ülkenle dünyaya bağlan.';return}send({type:'action',action:b.dataset.act})}));
  p.scrollIntoView({behavior:'smooth',block:'start'});
 }
 document.querySelectorAll('.nav button').forEach((b,i)=>b.addEventListener('click',()=>{document.querySelectorAll('.nav button').forEach(x=>x.style.borderColor='');b.style.borderColor='var(--gold)';showFeature(i)}));
