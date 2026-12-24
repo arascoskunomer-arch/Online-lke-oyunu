@@ -15,12 +15,11 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - uses: gradle/actions/setup-gradle@v4
       - run: npm install
       - run: mkdir -p www && cp index.html www/index.html
       - run: npx cap add android
       - run: npx cap sync android
-      - run: gradle -p android assembleDebug
+      - run: chmod +x android/gradlew && ./android/gradlew -p android assembleDebug
       - uses: actions/upload-artifact@v4
         with:
           name: UDB-World-APK
