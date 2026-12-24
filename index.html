@@ -99,6 +99,7 @@ function addChat(s){const p=document.createElement('div');p.textContent=s;$('cha
 function render(){
  if(!state)return;
  if($('seasonLabel'))$('seasonLabel').textContent='SEZON '+String(state.season||1).padStart(2,'0')+' · CANLI DÜNYA';
+ if(state.build)$('conn').textContent='Sunucuya bağlı · '+String(state.build).slice(0,7);
  $('online').textContent=(state.activeLeaders??state.online)+' / 17';
  $('day').textContent='Gün '+state.day+' · '+String(state.hour).padStart(2,'0')+':'+String(state.minute||0).padStart(2,'0');
  $('countryCount').textContent=Object.keys(state.countries||{}).length;
