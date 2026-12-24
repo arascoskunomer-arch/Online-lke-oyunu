@@ -1,1 +1,22 @@
-{"name":"udb-online","version":"0.2.0","private":true,"description":"UDB real-time multiplayer country simulation","main":"server.js","scripts":{"start":"node server.js"},"engines":{"node":">=18"},"dependencies":{"ws":"^8.18.0"}}
+{
+  "name": "udb-world",
+  "version": "1.0.0",
+  "private": true,
+  "description": "UDB World multiplayer country simulation",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "ws": "^8.18.0",
+    "world-countries": "^5.1.0",
+    "@capacitor/core": "^6.2.1",
+    "@capacitor/android": "^6.2.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.2.1"
+  }
+}
