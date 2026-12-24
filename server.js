@@ -4,6 +4,7 @@ const path=require('path');
 const WebSocket=require('ws');
 const allCountries=require('world-countries');
 const PORT=process.env.PORT||3000;
+const BUILD=process.env.RENDER_GIT_COMMIT||process.env.COMMIT_REF||'local';
 const SAVE=path.join(__dirname,'world-state.json');
 const seed=[
 ['ABD','Uçgun',335,28500],['Çin','Toprak',1410,18500],['Brezilya','Mirza',213,2250],['Meksika','Selman',132,2050],['Japonya','Seyit',123,4250],['İran','Eyüp',92.4,425],['Türkiye','Ömer',85.5,1200],['Güney Afrika','Mustafa',75.3,395],['İngiltere','Furkan',68.5,3600],['İtalya','Kerem',58.9,2450],['Irak','Boşta / Komisyon',48,265],['Arjantin','Ediz',46,625],['Fas','Mert',38,152.5],['Kazakistan','Atakan',20,275],['Portekiz','Melih',10.5,300],['İsviçre','Aras',8.9,950],['İskoçya','Baran',5.5,260]
@@ -69,7 +70,7 @@ function publicState(viewerCountry=null){
   return[name,{...publicCountry,securityIndex:Math.round((num(c.militaryPower)*.6+num(c.readiness)*.4)*10)/10}];
  }));
  if(viewerCountry&&world.countries[viewerCountry]){const {pin,...own}=world.countries[viewerCountry];visible[viewerCountry]=own;}
- return{type:'snapshot',day:world.day,hour:world.hour,minute:world.minute,online:clients.size,countries:visible,chat:world.chat.slice(-50),events:world.events.slice(-30),news:world.news.slice(-15),markets:world.markets,tradeRoutes:world.tradeRoutes,commonFund:world.commonFund,alliances:world.alliances,wars:world.wars,loans:world.loans,proposals:world.proposals,history:world.history.slice(-30),season:world.settings.season,objective:viewerCountry?(world.objectives[viewerCountry]||null):null,activeLeaders:Object.values(world.countries).filter(c=>c.human&&c.online).length,playableCountries:[...playable.keys()]};
+ return{type:'snapshot',build:BUILD,day:world.day,hour:world.hour,minute:world.minute,online:clients.size,countries:visible,chat:world.chat.slice(-50),events:world.events.slice(-30),news:world.news.slice(-15),markets:world.markets,tradeRoutes:world.tradeRoutes,commonFund:world.commonFund,alliances:world.alliances,wars:world.wars,loans:world.loans,proposals:world.proposals,history:world.history.slice(-30),season:world.settings.season,objective:viewerCountry?(world.objectives[viewerCountry]||null):null,activeLeaders:Object.values(world.countries).filter(c=>c.human&&c.online).length,playableCountries:[...playable.keys()]};
 }
 function broadcast(){for(const [ws,session] of clients.entries())if(ws.readyState===WebSocket.OPEN)ws.send(JSON.stringify(publicState(session.country)))}
 function event(message){world.events.push({day:world.day,hour:world.hour,message});world.events=world.events.slice(-50);persist();broadcast()}
@@ -88,7 +89,7 @@ function applyGlobalShock(){const shocks=[
  ];const x=shocks[Math.floor(Math.random()*shocks.length)];world.markets[x[2]].price=Math.round(world.markets[x[2]].price*x[3]*100)/100;
  for(const c of Object.values(world.countries)){c.stability=clamp(c.stability+(x[3]>1?-1:1),0,100);notice(c.name,x[0]+': '+x[1])}
  addNews('KÜRESEL ŞOK: '+x[0],x[1]);}
-const server=http.createServer((req,res)=>{const pathname=(req.url||'/').split('?')[0];if(pathname==='/snapshot'){res.writeHead(200,{'content-type':'application/json; charset=utf-8','content-disposition':'attachment; filename="udb-world-public-snapshot.json"','cache-control':'no-store'});return res.end(JSON.stringify(publicState(),null,2))}if(pathname==='/health'){res.writeHead(200,{'content-type':'application/json'});return res.end(JSON.stringify({ok:true,game:'UDB World',countries:Object.keys(world.countries).length,online:clients.size,day:world.day,hour:world.hour}))}const assets={'/':'index.html','/index.html':'index.html','/app.webmanifest':'app.webmanifest','/icon.svg':'icon.svg','/sw.js':'sw.js'};const file=assets[pathname];if(req.method==='GET'&&file){const types={'.html':'text/html; charset=utf-8','.webmanifest':'application/manifest+json','.svg':'image/svg+xml','.js':'text/javascript; charset=utf-8'};res.writeHead(200,{'content-type':types[path.extname(file)]||'application/octet-stream','cache-control':file==='sw.js'?'no-cache':'no-store'});return fs.createReadStream(path.join(__dirname,file)).on('error',()=>{res.writeHead(500);res.end('UDB asset missing: '+file)}).pipe(res)}res.writeHead(404);res.end('Not found')});
+const server=http.createServer((req,res)=>{const pathname=(req.url||'/').split('?')[0];if(pathname==='/snapshot'){res.writeHead(200,{'content-type':'application/json; charset=utf-8','content-disposition':'attachment; filename="udb-world-public-snapshot.json"','cache-control':'no-store'});return res.end(JSON.stringify(publicState(),null,2))}if(pathname==='/health'){res.writeHead(200,{'content-type':'application/json'});return res.end(JSON.stringify({ok:true,game:'UDB World',countries:Object.keys(world.countries).length,online:clients.size,day:world.day,hour:world.hour,minute:world.minute,build:BUILD}))}const assets={'/':'index.html','/index.html':'index.html','/app.webmanifest':'app.webmanifest','/icon.svg':'icon.svg','/sw.js':'sw.js'};const file=assets[pathname];if(req.method==='GET'&&file){const types={'.html':'text/html; charset=utf-8','.webmanifest':'application/manifest+json','.svg':'image/svg+xml','.js':'text/javascript; charset=utf-8'};res.writeHead(200,{'content-type':types[path.extname(file)]||'application/octet-stream','cache-control':file==='sw.js'?'no-cache':'no-store'});return fs.createReadStream(path.join(__dirname,file)).on('error',()=>{res.writeHead(500);res.end('UDB asset missing: '+file)}).pipe(res)}res.writeHead(404);res.end('Not found')});
 const wss=new WebSocket.Server({server});
 wss.on('connection',ws=>{clients.set(ws,{country:null});ws.send(JSON.stringify(publicState()));ws.on('message',raw=>{let m;try{m=JSON.parse(raw.toString())}catch{return ws.send(JSON.stringify({type:'error',message:'Geçersiz mesaj.'}))}const session=clients.get(ws);if(!session)return;
 if(m.type==='request_snapshot'){ws.send(JSON.stringify(publicState(m.country)));return}
@@ -180,9 +181,9 @@ setInterval(()=>{
   const militaryCost=c.activePersonnel/1000000*.002+c.militaryPower*.0001+c.militaryUpkeep;
   const net=income-operating-militaryCost-tradeExpense;
   c.lastIncome=Math.round(income*100)/100;c.lastExpenses=Math.round((operating+militaryCost+tradeExpense)*100)/100;c.lastNet=Math.round(net*100)/100;
-  c.financeHistory.push({day:world.day,income:c.lastIncome,expenses:c.lastExpenses,net:c.lastNet,treasury:Math.round((c.treasury+net)*100)/100});c.financeHistory=c.financeHistory.slice(-30);
   c.treasury=Math.round(Math.max(0,c.treasury+net)*100)/100;
   c.treasury=Math.min(c.treasury,Math.max(c.gdp*.15,20));
+  c.financeHistory.push({day:world.day,income:c.lastIncome,expenses:c.lastExpenses,net:c.lastNet,treasury:c.treasury});c.financeHistory=c.financeHistory.slice(-30);
   c.stability=clamp(c.stability+(b.health+b.education+b.social>50?.15:-.08),0,100);
   c.support=clamp(c.support+(c.stability>65?.05:-.12),0,100);
   c.gdp=Math.max(1,c.gdp+c.gdp*((b.education*.000001)+(b.infrastructure*.000001)+(b.research*.000001)-(c.centralRate*.00000015)));
