@@ -25,6 +25,7 @@ for(const c of Object.values(world.countries)){
  if(!Number.isFinite(c.taxRate))c.taxRate=15;if(!Number.isFinite(c.welfare))c.welfare=1;if(!Number.isFinite(c.industry))c.industry=0;if(!Number.isFinite(c.stability))c.stability=70;
  if(typeof c.pin!=='string')c.pin=null;if(!Number.isFinite(c.investment))c.investment=0;if(!Number.isFinite(c.research))c.research=0;if(!Number.isFinite(c.relations))c.relations=0;if(!Number.isFinite(c.score))c.score=0;
  c.budget=c.budget||{defense:15,health:20,education:20,infrastructure:20,social:15,research:10};
+ c.buildings=c.buildings||{farm:0,power:0,factory:0,port:0,hospital:0,university:0};
  c.taxes=c.taxes||{income:15,corporate:18,customs:5,vat:18};
  c.centralRate=Number.isFinite(c.centralRate)?c.centralRate:5;c.reserves=Number.isFinite(c.reserves)?c.reserves:Math.max(10,c.gdp*.08);
  c.inflation=Number.isFinite(c.inflation)?c.inflation:4;c.currencyIndex=Number.isFinite(c.currencyIndex)?c.currencyIndex:100;
@@ -45,6 +46,7 @@ world.markets=world.markets||{
 };
 world.settings=world.settings||{season:1,startedAt:Date.now()};
 world.minute=Number.isFinite(world.minute)?world.minute:0;
+world.tradeRoutes=Array.isArray(world.tradeRoutes)?world.tradeRoutes:[];
 world.privateInbox=world.privateInbox||{};
 world.secretPacts=Array.isArray(world.secretPacts)?world.secretPacts:[];
 world.commonFund=Number.isFinite(world.commonFund)?world.commonFund:500;
@@ -66,7 +68,7 @@ function publicState(viewerCountry=null){
   return[name,{...publicCountry,securityIndex:Math.round((num(c.militaryPower)*.6+num(c.readiness)*.4)*10)/10}];
  }));
  if(viewerCountry&&world.countries[viewerCountry]){const {pin,...own}=world.countries[viewerCountry];visible[viewerCountry]=own;}
- return{type:'snapshot',day:world.day,hour:world.hour,minute:world.minute,online:clients.size,countries:visible,chat:world.chat.slice(-50),events:world.events.slice(-30),news:world.news.slice(-15),markets:world.markets,commonFund:world.commonFund,alliances:world.alliances,wars:world.wars,loans:world.loans,proposals:world.proposals,history:world.history.slice(-30),season:world.settings.season,objective:viewerCountry?(world.objectives[viewerCountry]||null):null,activeLeaders:Object.values(world.countries).filter(c=>c.human&&c.online).length,playableCountries:[...playable.keys()]};
+ return{type:'snapshot',day:world.day,hour:world.hour,minute:world.minute,online:clients.size,countries:visible,chat:world.chat.slice(-50),events:world.events.slice(-30),news:world.news.slice(-15),markets:world.markets,tradeRoutes:world.tradeRoutes,commonFund:world.commonFund,alliances:world.alliances,wars:world.wars,loans:world.loans,proposals:world.proposals,history:world.history.slice(-30),season:world.settings.season,objective:viewerCountry?(world.objectives[viewerCountry]||null):null,activeLeaders:Object.values(world.countries).filter(c=>c.human&&c.online).length,playableCountries:[...playable.keys()]};
 }
 function broadcast(){for(const [ws,session] of clients.entries())if(ws.readyState===WebSocket.OPEN)ws.send(JSON.stringify(publicState(session.country)))}
 function event(message){world.events.push({day:world.day,hour:world.hour,message});world.events=world.events.slice(-50);persist();broadcast()}
@@ -127,6 +129,29 @@ if(m.type==='action'){
   else if(a==='patent'){const branch=String(m.branch||'software');if(!Object.prototype.hasOwnProperty.call(c.tech,branch))throw new Error('Teknoloji dalı geçersiz.');charge(costOf(.0003,.12));c.tech[branch]++;c.patents.push({branch,owner:c.name,day:world.day});event(c.name+' yeni bir teknoloji patenti geliştirdi.')}
   else if(a==='license'){if(!target)throw new Error('Lisans veren ülkeyi seç.');const branch=String(m.branch||'software');if(!target.tech[branch]||target.tech[branch]<1)throw new Error('Bu teknoloji henüz lisanslanabilir seviyede değil.');charge(costOf(.00022,.1));c.tech[branch]++;target.treasury+=10;event(c.name+', '+target.name+' ülkesinden teknoloji lisansı aldı.')}
   else if(a==='zone'){const kind=String(m.kind||'free_trade');if(!['port','free_trade','research','refinery'].includes(kind))throw new Error('Bölge türü geçersiz.');charge(costOf(.0008,.35));c.zones.push({kind,day:world.day,bonus:kind==='research'?'araştırma':kind==='port'?'ticaret':'üretim'});c.gdp+=1;event(c.name+' özel ekonomik bölge kurdu.')}
+  else if(a==='build_project'){
+   const kind=String(m.kind||'factory'),projects={farm:{rate:.00028,name:'Tarım tesisi'},power:{rate:.00038,name:'Enerji santrali'},factory:{rate:.00055,name:'Fabrika'},port:{rate:.0005,name:'Liman'},hospital:{rate:.00032,name:'Hastane'},university:{rate:.00034,name:'Üniversite'}};
+   const project=projects[kind];if(!project)throw new Error('Proje türü geçersiz.');
+   if((c.buildings[kind]||0)>=20)throw new Error('Bu proje türünde 20 tesis sınırına ulaştın.');
+   const price=costOf(project.rate,.12);charge(price);c.buildings[kind]=(c.buildings[kind]||0)+1;
+   if(kind==='factory')c.industry++;if(kind==='university'){c.research++;c.tech.software++}
+   if(kind==='hospital'){c.stability=clamp(c.stability+1,0,100);c.support=clamp(c.support+1,0,100)}
+   if(kind==='farm')world.markets.food.supply=clamp(world.markets.food.supply+2,20,180);
+   if(kind==='power')world.markets.gas.demand=clamp(world.markets.gas.demand-1,20,180);
+   c.gdp+=Math.max(.05,c.gdp*.00002);event(c.name+' yeni '+project.name.toLowerCase()+' inşa etti.');
+  }
+  else if(a==='trade_route_create'){
+   if(!target||target.name===c.name)throw new Error('Ticaret ortağını seç.');
+   const commodity=String(m.commodity||'food');if(!['oil','gas','food','rareEarths','chips'].includes(commodity))throw new Error('Emtia türü geçersiz.');
+   const days=clamp(m.days,3,30),dailyValue=Math.max(.02,c.gdp*.000015);
+   const route={id:Date.now()+Math.random(),from:c.name,to:target.name,commodity,dailyValue,daysRemaining:days,status:'pending',createdDay:world.day};
+   world.tradeRoutes.push(route);notice(target.name,c.name+' ülkesi '+commodity+' ticaret rotası teklif etti.');event(c.name+' '+target.name+' ülkesine ticaret rotası teklif etti.');
+  }
+  else if(a==='trade_route_accept'){
+   const route=world.tradeRoutes.find(x=>x.to===c.name&&x.status==='pending'&&String(x.id)===String(m.id));
+   if(!route)throw new Error('Bekleyen ticaret rotası teklifi bulunamadı.');
+   route.status='active';notice(route.from,c.name+' ticaret rotanı kabul etti.');event(c.name+' ve '+route.from+' arasında ticaret rotası başladı.');
+  }
   else if(a==='queue_add'){const command=String(m.command||'investment');if(!['investment','research','welfare','tax_raise','tax_lower'].includes(command))throw new Error('Emir türü desteklenmiyor.');c.queue.push({command,executeDay:world.day+clamp(m.days,1,30),payload:m.payload||{},status:'queued'});event(c.name+' ülke yönetimi için emir kuyruğuna yeni görev ekledi.')}
   else if(a==='private_message'){if(!target)throw new Error('Mesaj göndereceğin ülkeyi seç.');const message=String(m.message||'').trim().slice(0,240);if(!message)throw new Error('Mesaj boş olamaz.');const note={day:world.day,from:c.name,type:'message',message};world.privateInbox[target.name]=[...(world.privateInbox[target.name]||[]),note].slice(-30);for(const [client,session] of clients){if(session.country===target.name&&client.readyState===WebSocket.OPEN)client.send(JSON.stringify({type:'private_note',note}))}notice(c.name,target.name+' ülkesine özel mesaj gönderildi.');}
   else if(a==='secret_pact'){if(!target||target.name===c.name)throw new Error('Anlaşma için başka ülke seç.');const kind=String(m.kind||'trade');if(!['trade','non_aggression','research','aid'].includes(kind))throw new Error('Gizli protokol türü geçersiz.');const pact={id:Date.now()+Math.random(),from:c.name,to:target.name,kind,status:'pending',day:world.day};world.secretPacts.push(pact);const note={day:world.day,from:c.name,type:'pact',pactId:pact.id,kind,message:'Gizli protokol teklifi'};world.privateInbox[target.name]=[...(world.privateInbox[target.name]||[]),note].slice(-30);for(const [client,session] of clients){if(session.country===target.name&&client.readyState===WebSocket.OPEN)client.send(JSON.stringify({type:'private_note',note}))}notice(c.name,target.name+' ülkesine özel protokol teklifi gönderildi.');}
@@ -140,12 +165,16 @@ if(m.type==='action'){
 }
 });ws.on('close',()=>{const s=clients.get(ws);if(s?.country){const c=world.countries[s.country];if(c){c.online=false;c.leader=null;world.chat.push('⚪ '+c.name+' liderinin bağlantısı kesildi.')}}clients.delete(ws);persist();broadcast()})});
 setInterval(()=>{
- world.hour++;if(world.hour>=24){world.hour=0;world.day++;snapshot();marketTick();for(const c of Object.values(world.countries)){
+ world.minute=(world.minute+12)%60;if(world.minute===0)world.hour++;if(world.hour>=24){world.hour=0;world.day++;snapshot();marketTick();for(const c of Object.values(world.countries)){
   const b=c.budget,spend=(b.defense+b.health+b.education+b.infrastructure+b.social+b.research)/100;
   const effectiveTax=(c.taxes.income*.4+c.taxes.corporate*.3+c.taxes.customs*.1+c.taxes.vat*.2);const taxFactor=(c.taxRate/15)*(effectiveTax/15);
-  const income=Math.max(.02,c.gdp*.00018)*clamp(taxFactor,.45,1.8)*(1-c.inflation/250);
-  const operating=c.gdp*(.000045+b.defense*.00000025+b.health*.00000018+b.education*.00000016+b.infrastructure*.0000002+b.social*.00000015+b.research*.0000002);
+  const buildings=c.buildings||{farm:0,power:0,factory:0,port:0,hospital:0,university:0};
+  const projectIncome=c.gdp*((buildings.farm||0)*.000003+(buildings.power||0)*.000004+(buildings.factory||0)*.000009+(buildings.port||0)*.000008+(buildings.hospital||0)*.000002+(buildings.university||0)*.000003);
+  const income=Math.max(.02,c.gdp*.00018)*clamp(taxFactor,.45,1.8)*(1-c.inflation/250)+projectIncome;
+  const buildingCount=Object.values(buildings).reduce((sum,n)=>sum+num(n),0);
+  const operating=c.gdp*(.000045+b.defense*.00000025+b.health*.00000018+b.education*.00000016+b.infrastructure*.0000002+b.social*.00000015+b.research*.0000002+buildingCount*.00000025);
   const militaryCost=c.activePersonnel/1000000*.002+c.militaryPower*.0001+c.militaryUpkeep;
+  for(const route of world.tradeRoutes.filter(x=>x.status==='active'&&(x.from===c.name||x.to===c.name))){const value=route.dailyValue||0;if(route.from===c.name)c.treasury-=value*.35;else c.treasury+=value;}
   const net=income-operating-militaryCost;
   c.lastIncome=Math.round(income*100)/100;c.lastExpenses=Math.round((operating+militaryCost)*100)/100;c.lastNet=Math.round(net*100)/100;
   c.treasury=Math.round(Math.max(0,c.treasury+net)*100)/100;
@@ -157,6 +186,7 @@ setInterval(()=>{
   c.inflation=clamp(c.inflation+(c.centralRate<3?.05:-.015),0,100);
   if(c.support<25){c.stability=clamp(c.stability-1,0,100);notice(c.name,'Hükümet desteği kritik seviyede; erken seçim gündeme gelebilir.');if(Math.random()<.08)addNews('TOPLUMSAL GERİLİM',c.name+' ülkesinde hükümet desteği düştü; erken seçim tartışılıyor.')}
  }
+  for(const route of world.tradeRoutes.filter(x=>x.status==='active')){route.daysRemaining--;if(route.daysRemaining<=0){route.status='completed';addNews('TİCARET ROTASI TAMAMLANDI',route.from+' ve '+route.to+' arasındaki ticaret tamamlandı.')}}
   if(world.day%5===0)applyGlobalShock();if(world.day%30===0){world.settings.season++;addNews('YENİ SEZON','Sezon '+world.settings.season+' başladı. Liderlik puanları ve hedef kartları güncellendi.');for(const [name,c] of Object.entries(world.countries)){if(c.human){const o=objectivePool[Math.floor(Math.random()*objectivePool.length)];world.objectives[name]={...o,goal:o.kind==='treasury'?c.treasury+Math.max(10,c.gdp*.0001):null,startDay:world.day,complete:false};}}}
   for(const l of world.loans.filter(x=>x.status==='active'&&x.dueDay<=world.day)){const borrower=world.countries[l.to];const total=Math.round(l.remaining*(1+(l.interestRate||2)/100)*100)/100;if(borrower&&borrower.treasury>=total){borrower.treasury-=total;world.countries[l.from].treasury+=total;l.status='repaid';}else{l.status='defaulted';if(borrower)borrower.relations-=5;notice(l.from,l.to+' krediyi zamanında ödeyemedi.');notice(l.to,'Vadesi geçen kredi diplomatik itibarını düşürdü.');}}
   for(const w of world.wars.filter(x=>x.status==='active')){const A=world.countries[w.a],B=world.countries[w.b];w.scoreA+=Math.max(1,A.militaryPower*.02+A.readiness*.03+A.training*.02+A.activePersonnel/5000000);w.scoreB+=Math.max(1,B.militaryPower*.02+B.readiness*.03+B.training*.02+B.activePersonnel/5000000);if(world.day-w.startedDay>=7){w.status='ceasefire';w.endedDay=world.day;A.stability=clamp(A.stability+2,0,100);B.stability=clamp(B.stability+2,0,100);addNews('KRİZDE ATEŞKES',w.a+' ve '+w.b+' arasındaki oyun içi kriz sona erdi.');}}
