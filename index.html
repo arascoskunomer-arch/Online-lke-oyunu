@@ -109,7 +109,8 @@ function connect(){
   if(m.type==='joined'){joined=true;me=m.country;objective=m.objective||null;inbox=Array.isArray(m.inbox)?m.inbox:[];const myIndex=countries.findIndex(c=>c[0]===me);if(myIndex>=0)selectCountry(myIndex);$('joinStatus').textContent=me+' olarak bağlandın.';$('joinStatus').style.color='var(--green)';$('actionStatus').textContent='Ülken yönetimde. Kararlarını verebilirsin.';if(state)render()}
   if(m.type==='error'){$('joinStatus').textContent=m.message;$('actionStatus').textContent=m.message}
   if(m.type==='event'){if(state)render()}
-  if(m.type==='intel_result'){const p=$('featureStatus');if(p)p.textContent=m.target+' raporu: Hazine '+fmt(m.report.treasury)+' · GSYH '+fmt(m.report.gdp)+' · İstikrar '+fmt(m.report.stability)+' · Araştırma '+fmt(m.report.research)}\n  if(m.type==='private_note'){inbox.push(m.note);const p=$('featureStatus');if(p)p.textContent='Yeni özel diplomasi bildirimi: '+(m.note.message||'Gizli protokol teklifi')}
+  if(m.type==='intel_result'){const p=$('featureStatus');if(p)p.textContent=m.target+' raporu: Hazine '+fmt(m.report.treasury)+' · GSYH '+fmt(m.report.gdp)+' · İstikrar '+fmt(m.report.stability)+' · Araştırma '+fmt(m.report.research)}
+  if(m.type==='private_note'){inbox.push(m.note);const p=$('featureStatus');if(p)p.textContent='Yeni özel diplomasi bildirimi: '+(m.note.message||'Gizli protokol teklifi')}
  };
 }
 $('countrySelect').addEventListener('change',e=>{const i=Number.parseInt(e.target.value,10);if(Number.isInteger(i))selectCountry(i)});
@@ -158,7 +159,10 @@ function sendPanelAction(button){
  if(action==='loan'){m.amount=Number(get('loanAmount'));m.days=Number(get('days')||10)}
  if(action==='alliance_create')m.name=get('allianceName');
  if(action==='proposal_create'){m.kind=get('kind');m.title=get('title')}
- if(action==='vote'){m.id=get('proposalId');m.vote=get('vote')}\n if(action==='veto'||action==='secret_pact_accept')m.id=get(action==='veto'?'proposalId':'pactId');\n if(action==='private_message')m.message=get('message');\n if(action==='secret_pact')m.kind=get('pactKind');
+ if(action==='vote'){m.id=get('proposalId');m.vote=get('vote')}
+ if(action==='veto'||action==='secret_pact_accept')m.id=get(action==='veto'?'proposalId':'pactId');
+ if(action==='private_message')m.message=get('message');
+ if(action==='secret_pact')m.kind=get('pactKind');
  if(action==='peace')m.reparations=Number(get('reparations')||0);
  if(action==='patent'||action==='license')m.branch=get('branch');
  if(action==='zone')m.kind=get('kind');
