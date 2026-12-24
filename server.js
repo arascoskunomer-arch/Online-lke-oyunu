@@ -41,7 +41,7 @@ world.settings=world.settings||{season:1,startedAt:Date.now()};
 for(const c of Object.values(world.countries)){c.online=false;c.leader=null;}
 const clients=new Map();
 function persist(){try{fs.writeFileSync(SAVE,JSON.stringify(world,null,2))}catch(e){console.error('Kayıt yazılamadı:',e.message)}}
-function publicState(){return{type:'snapshot',day:world.day,hour:world.hour,online:clients.size,countries:world.countries,chat:world.chat.slice(-50),events:world.events.slice(-30),news:world.news.slice(-15),markets:world.markets,alliances:world.alliances,wars:world.wars,loans:world.loans,proposals:world.proposals,history:world.history.slice(-30),activeLeaders:Object.values(world.countries).filter(c=>c.human&&c.online).length,playableCountries:[...playable.keys()]}}
+function publicState(){const visible=Object.fromEntries(Object.entries(world.countries).map(([name,c])=>{const {pin,...publicCountry}=c;return[name,publicCountry]}));return{type:'snapshot',day:world.day,hour:world.hour,online:clients.size,countries:visible,chat:world.chat.slice(-50),events:world.events.slice(-30),news:world.news.slice(-15),markets:world.markets,alliances:world.alliances,wars:world.wars,loans:world.loans,proposals:world.proposals,history:world.history.slice(-30),activeLeaders:Object.values(world.countries).filter(c=>c.human&&c.online).length,playableCountries:[...playable.keys()]}}
 function broadcast(o=publicState()){const data=JSON.stringify(o);for(const ws of clients.keys())if(ws.readyState===WebSocket.OPEN)ws.send(data)}
 function event(message){world.events.push({day:world.day,hour:world.hour,message});world.events=world.events.slice(-50);persist();broadcast()}
 function num(v,d=0){const n=Number(v);return Number.isFinite(n)?n:d}
