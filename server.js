@@ -17,7 +17,7 @@ let world=fresh();try{if(fs.existsSync(SAVE)){const saved=JSON.parse(fs.readFile
 if((world.economyVersion||0)<2){for(const c of Object.values(world.countries)){c.treasury=Math.round(Math.max(30,(Number(c.treasury)||30)*.25)*100)/100}world.economyVersion=2;persist()}
 for(const c of Object.values(world.countries)){
  if(!Number.isFinite(c.taxRate))c.taxRate=15;if(!Number.isFinite(c.welfare))c.welfare=1;if(!Number.isFinite(c.industry))c.industry=0;if(!Number.isFinite(c.stability))c.stability=70;
- if(typeof c.pin!=='string')c.pin=null;if(!Number.isFinite(c.investment))c.investment=0;if(!Number.isFinite(c.research))c.research=0;if(!Number.isFinite(c.relations))c.relations=0;
+ if(typeof c.pin!=='string')c.pin=null;if(!Number.isFinite(c.investment))c.investment=0;if(!Number.isFinite(c.research))c.research=0;if(!Number.isFinite(c.relations))c.relations=0;if(!Number.isFinite(c.score))c.score=0;
  c.budget=c.budget||{defense:15,health:20,education:20,infrastructure:20,social:15,research:10};
  c.taxes=c.taxes||{income:15,corporate:18,customs:5,vat:18};
  c.centralRate=Number.isFinite(c.centralRate)?c.centralRate:5;c.reserves=Number.isFinite(c.reserves)?c.reserves:Math.max(10,c.gdp*.08);
@@ -49,7 +49,7 @@ const objectivePool=[
  {kind:'diplomacy',text:'En az 2 diplomatik ilişki geliştir.',reward:20},
  {kind:'industry',text:'Sanayi seviyeni 2 artır.',reward:30}
 ];
-for(const [name,c] of Object.entries(world.countries)){if(c.human&&!world.objectives[name]){const o=objectivePool[Math.floor(Math.random()*objectivePool.length)];world.objectives[name]={...o,startDay:world.day,complete:false};}}
+for(const [name,c] of Object.entries(world.countries)){if(c.human&&!world.objectives[name]){const o=objectivePool[Math.floor(Math.random()*objectivePool.length)];world.objectives[name]={...o,goal:o.kind==='treasury'?c.treasury+Math.max(10,c.gdp*.0001):null,startDay:world.day,complete:false};}}
 for(const c of Object.values(world.countries)){c.online=false;c.leader=null;}
 const clients=new Map();
 function persist(){try{fs.writeFileSync(SAVE,JSON.stringify(world,null,2))}catch(e){console.error('Kayıt yazılamadı:',e.message)}}
@@ -59,7 +59,7 @@ function publicState(viewerCountry=null){
   return[name,{...publicCountry,securityIndex:Math.round((num(c.militaryPower)*.6+num(c.readiness)*.4)*10)/10}];
  }));
  if(viewerCountry&&world.countries[viewerCountry]){const {pin,...own}=world.countries[viewerCountry];visible[viewerCountry]=own;}
- return{type:'snapshot',day:world.day,hour:world.hour,online:clients.size,countries:visible,chat:world.chat.slice(-50),events:world.events.slice(-30),news:world.news.slice(-15),markets:world.markets,commonFund:world.commonFund,alliances:world.alliances,wars:world.wars,loans:world.loans,proposals:world.proposals,history:world.history.slice(-30),activeLeaders:Object.values(world.countries).filter(c=>c.human&&c.online).length,playableCountries:[...playable.keys()]};
+ return{type:'snapshot',day:world.day,hour:world.hour,online:clients.size,countries:visible,chat:world.chat.slice(-50),events:world.events.slice(-30),news:world.news.slice(-15),markets:world.markets,commonFund:world.commonFund,alliances:world.alliances,wars:world.wars,loans:world.loans,proposals:world.proposals,history:world.history.slice(-30),season:world.settings.season,objective:viewerCountry?(world.objectives[viewerCountry]||null):null,activeLeaders:Object.values(world.countries).filter(c=>c.human&&c.online).length,playableCountries:[...playable.keys()]};
 }
 function broadcast(){for(const [ws,session] of clients.entries())if(ws.readyState===WebSocket.OPEN)ws.send(JSON.stringify(publicState(session.country)))}
 function event(message){world.events.push({day:world.day,hour:world.hour,message});world.events=world.events.slice(-50);persist();broadcast()}
@@ -144,12 +144,13 @@ setInterval(()=>{
   c.gdp=Math.max(1,c.gdp+c.gdp*((b.education*.000001)+(b.infrastructure*.000001)+(b.research*.000001)-(c.centralRate*.00000015)));
   c.pop=Math.max(.1,c.pop*(1+((b.health+b.education)/100)*.000002));
   c.inflation=clamp(c.inflation+(c.centralRate<3?.05:-.015),0,100);
-  if(c.support<25){c.stability=clamp(c.stability-1,0,100);notice(c.name,'Hükümet desteği kritik seviyede; erken seçim gündeme gelebilir.')}
+  if(c.support<25){c.stability=clamp(c.stability-1,0,100);notice(c.name,'Hükümet desteği kritik seviyede; erken seçim gündeme gelebilir.');if(Math.random()<.08)addNews('TOPLUMSAL GERİLİM',c.name+' ülkesinde hükümet desteği düştü; erken seçim tartışılıyor.')}
  }
-  if(world.day%5===0)applyGlobalShock();
+  if(world.day%5===0)applyGlobalShock();if(world.day%30===0){world.settings.season++;addNews('YENİ SEZON','Sezon '+world.settings.season+' başladı. Liderlik puanları ve hedef kartları güncellendi.');for(const [name,c] of Object.entries(world.countries)){if(c.human){const o=objectivePool[Math.floor(Math.random()*objectivePool.length)];world.objectives[name]={...o,goal:o.kind==='treasury'?c.treasury+Math.max(10,c.gdp*.0001):null,startDay:world.day,complete:false};}}}
   for(const l of world.loans.filter(x=>x.status==='active'&&x.dueDay<=world.day)){const borrower=world.countries[l.to];const total=Math.round(l.remaining*(1+(l.interestRate||2)/100)*100)/100;if(borrower&&borrower.treasury>=total){borrower.treasury-=total;world.countries[l.from].treasury+=total;l.status='repaid';}else{l.status='defaulted';if(borrower)borrower.relations-=5;notice(l.from,l.to+' krediyi zamanında ödeyemedi.');notice(l.to,'Vadesi geçen kredi diplomatik itibarını düşürdü.');}}
   for(const w of world.wars.filter(x=>x.status==='active')){const A=world.countries[w.a],B=world.countries[w.b];w.scoreA+=Math.max(1,A.militaryPower*.02+A.readiness*.03);w.scoreB+=Math.max(1,B.militaryPower*.02+B.readiness*.03);if(world.day-w.startedDay>=3){w.status='ceasefire';w.endedDay=world.day;A.stability=clamp(A.stability+2,0,100);B.stability=clamp(B.stability+2,0,100);addNews('KRİZDE ATEŞKES',w.a+' ve '+w.b+' arasındaki oyun içi kriz sona erdi.');}}
-  for(const c of Object.values(world.countries)){for(const q of c.queue.filter(x=>x.status==='queued'&&x.executeDay<=world.day)){const jobs={investment:{cost:35,run:()=>{c.investment++;c.gdp+=2}},research:{cost:28,run:()=>{c.research++;c.gdp+=1}},welfare:{cost:22,run:()=>{c.welfare++;c.stability=clamp(c.stability+4,0,100)}},tax_raise:{cost:0,run:()=>{c.taxRate=clamp(c.taxRate+2,5,40)}},tax_lower:{cost:0,run:()=>{c.taxRate=clamp(c.taxRate-2,5,40)}}};const job=jobs[q.command];if(job&&c.treasury>=job.cost){c.treasury-=job.cost;job.run();q.status='completed';notice(c.name,'Emir kuyruğu uygulandı: '+q.command)}else{q.status='failed';notice(c.name,'Emir kuyruğu başarısız: hazine yetersiz.')}}}
+  for(const c of Object.values(world.countries)){for(const q of c.queue.filter(x=>x.status==='queued'&&x.executeDay<=world.day)){const jobs={investment:{cost:35,run:()=>{c.investment++;c.gdp+=2}},research:{cost:28,run:()=>{c.research++;c.gdp+=1}},welfare:{cost:22,run:()=>{c.welfare++;c.stability=clamp(c.stability+4,0,100)}},tax_raise:{cost:0,run:()=>{c.taxRate=clamp(c.taxRate+2,5,40)}},tax_lower:{cost:0,run:()=>{c.taxRate=clamp(c.taxRate-2,5,40)}}};const job=jobs[q.command];if(job&&c.treasury>=job.cost){c.treasury-=job.cost;job.run();q.status='completed';notice(c.name,'Emir kuyruğu uygulandı: '+q.command)}else{q.status='failed';notice(c.name,'Emir kuyruğu başarısız: hazine yetersiz.')}}
+  const obj=world.objectives[c.name];if(obj&&!obj.complete){const done=(obj.kind==='treasury'&&c.treasury>=obj.goal)||(obj.kind==='stability'&&c.support>=75&&c.stability>=75)||(obj.kind==='technology'&&Object.values(c.tech).some(v=>v>=2))||(obj.kind==='diplomacy'&&c.relations>=2)||(obj.kind==='industry'&&c.industry>=2);if(done){obj.complete=true;c.treasury+=obj.reward;c.score+=100;notice(c.name,'Gizli hedef tamamlandı. '+obj.reward+' Mr $ ödül kazandın.');addNews('GİZLİ HEDEF TAMAMLANDI',c.name+' ülkesinin lideri sezon hedefini tamamladı.')}}}
  }
  persist();broadcast()
 },15000);
