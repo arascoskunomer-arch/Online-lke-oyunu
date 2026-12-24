@@ -26,6 +26,7 @@ for(const c of Object.values(world.countries)){
  if(typeof c.pin!=='string')c.pin=null;if(!Number.isFinite(c.investment))c.investment=0;if(!Number.isFinite(c.research))c.research=0;if(!Number.isFinite(c.relations))c.relations=0;if(!Number.isFinite(c.score))c.score=0;
  c.budget=c.budget||{defense:15,health:20,education:20,infrastructure:20,social:15,research:10};
  c.buildings=c.buildings||{farm:0,power:0,factory:0,port:0,hospital:0,university:0};
+ c.financeHistory=Array.isArray(c.financeHistory)?c.financeHistory:[];
  c.taxes=c.taxes||{income:15,corporate:18,customs:5,vat:18};
  c.centralRate=Number.isFinite(c.centralRate)?c.centralRate:5;c.reserves=Number.isFinite(c.reserves)?c.reserves:Math.max(10,c.gdp*.08);
  c.inflation=Number.isFinite(c.inflation)?c.inflation:4;c.currencyIndex=Number.isFinite(c.currencyIndex)?c.currencyIndex:100;
@@ -64,7 +65,7 @@ const clients=new Map();
 function persist(){try{fs.writeFileSync(SAVE,JSON.stringify(world,null,2))}catch(e){console.error('Kayıt yazılamadı:',e.message)}}
 function publicState(viewerCountry=null){
  const visible=Object.fromEntries(Object.entries(world.countries).map(([name,c])=>{
-  const {pin,treasury,reserves,research,tech,militaryPower,readiness,cyberDefense,activePersonnel,reservePersonnel,training,equipmentIndex,militaryUpkeep,budget,taxes,centralRate,inflation,currencyIndex,notifications,...publicCountry}=c;
+  const {pin,treasury,reserves,research,tech,militaryPower,readiness,cyberDefense,activePersonnel,reservePersonnel,training,equipmentIndex,militaryUpkeep,budget,taxes,centralRate,inflation,currencyIndex,notifications,lastIncome,lastExpenses,lastNet,lastProjectIncome,financeHistory,...publicCountry}=c;
   return[name,{...publicCountry,securityIndex:Math.round((num(c.militaryPower)*.6+num(c.readiness)*.4)*10)/10}];
  }));
  if(viewerCountry&&world.countries[viewerCountry]){const {pin,...own}=world.countries[viewerCountry];visible[viewerCountry]=own;}
@@ -179,6 +180,7 @@ setInterval(()=>{
   const militaryCost=c.activePersonnel/1000000*.002+c.militaryPower*.0001+c.militaryUpkeep;
   const net=income-operating-militaryCost-tradeExpense;
   c.lastIncome=Math.round(income*100)/100;c.lastExpenses=Math.round((operating+militaryCost+tradeExpense)*100)/100;c.lastNet=Math.round(net*100)/100;
+  c.financeHistory.push({day:world.day,income:c.lastIncome,expenses:c.lastExpenses,net:c.lastNet,treasury:Math.round((c.treasury+net)*100)/100});c.financeHistory=c.financeHistory.slice(-30);
   c.treasury=Math.round(Math.max(0,c.treasury+net)*100)/100;
   c.treasury=Math.min(c.treasury,Math.max(c.gdp*.15,20));
   c.stability=clamp(c.stability+(b.health+b.education+b.social>50?.15:-.08),0,100);
