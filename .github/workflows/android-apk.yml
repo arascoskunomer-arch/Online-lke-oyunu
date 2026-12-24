@@ -3,10 +3,6 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths:
-      - 'capacitor.config.json'
-      - 'package.json'
-      - '.github/workflows/android-apk.yml'
 jobs:
   build:
     runs-on: ubuntu-latest
