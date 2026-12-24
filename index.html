@@ -94,7 +94,7 @@ function buildMap(){
   layer.append(g);
  });
 }
-function send(obj){if(ws&&ws.readyState===WebSocket.OPEN)ws.send(JSON.stringify(obj));else $('joinStatus').textContent='Sunucu bağlantısı yok. Bağlantı kurulmasını bekle.'}
+function send(obj){if(ws&&ws.readyState===WebSocket.OPEN){ws.send(JSON.stringify(obj));return true}else{$('joinStatus').textContent='Sunucu bağlantısı yok. Bağlantı kurulmasını bekle.';return false}}
 function addChat(s){const p=document.createElement('div');p.textContent=s;$('chat').append(p);$('chat').scrollTop=$('chat').scrollHeight}
 function render(){
  if(!state)return;
@@ -212,7 +212,7 @@ function sendPanelAction(button){
  if(action==='patent'||action==='license')m.branch=get('branch');
  if(action==='zone')m.kind=get('kind');
  if(action==='queue_add'){m.command=get('command');m.days=Number(get('days')||1)}
- refreshPanel=true;send(m);button.textContent='Gönderildi';
+ refreshPanel=send(m);if(refreshPanel)button.textContent='Gönderildi';
 }
 function setMapLayer(layer){
  const cs=state?.countries||{};
