@@ -10,52 +10,99 @@
 <section class="panel"><h3>Gerçek zamanlı işlemler</h3><div class="actions"><button class="action" data-act="investment">🏗️ Yatırım</button><button class="action" data-act="research">🔬 Araştırma</button><button class="action" data-act="trade">🚢 Ticaret</button><button class="action" data-act="diplomacy">🤝 Diplomasi</button></div><p class="notice" id="actionStatus">İşlem yapmak için ülkenle bağlan.</p></section>
 <section class="panel"><h3>🌐 Dünya sohbeti</h3><div class="chatlog" id="chat"></div><div class="chatrow"><input id="chatInput" maxlength="240" placeholder="Mesaj yaz..."><button id="sendBtn">Gönder</button></div></section><section class="panel"><h3>Sunucu durumu</h3><div class="notice" id="serverStatus">WebSocket bağlantısı kuruluyor. Sunucu dağıtımı tamamlandığında oyuncular aynı dünyaya bağlanabilir.</div></section></aside>
 <section class="panel footer"><b>UDB Online</b> <span class="muted">· Sunucu otoriter durum senkronizasyonu · Çok oyunculu deneme sürümü</span></section></main>
+
 <script>
-const countries=[["ABD","🇺🇸","Uçgun","335,0 milyon","28.500 milyar $",190,185,65,48,"#2868ad"],["Çin","🇨🇳","Toprak","1.410 milyon","18.500 milyar $",760,235,70,48,"#b94139"],["Brezilya","🇧🇷","Mirza","213,0 milyon","2.250 milyar $",330,405,48,68,"#26935b"],["Meksika","🇲🇽","Selman","132,0 milyon","2.050 milyar $",255,275,38,30,"#29976b"],["Japonya","🇯🇵","Seyit","123,0 milyon","4.250 milyar $",900,260,20,35,"#b77b9c"],["İran","🇮🇷","Eyüp","92,4 milyon","425 milyar $",660,310,36,32,"#c17c32"],["Türkiye","🇹🇷","Ömer","85,5 milyon","1.200 milyar $",585,280,35,20,"#bd3939"],["Güney Afrika","🇿🇦","Mustafa","75,3 milyon","395 milyar $",590,460,38,30,"#3c9b73"],["İngiltere","🇬🇧","Furkan","68,5 milyon","3.600 milyar $",500,180,15,24,"#6b6db1"],["İtalya","🇮🇹","Kerem","58,9 milyon","2.450 milyar $",550,245,18,28,"#4d9b75"],["Irak","🇮🇶","Boşta / Komisyon","48,0 milyon","265 milyar $",635,330,28,20,"#8a7950"],["Arjantin","🇦🇷","Ediz","46,0 milyon","625 milyar $",290,480,20,40,"#5b8eb9"],["Fas","🇲🇦","Mert","38,0 milyon","152,5 milyar $",500,335,26,19,"#ad5541"],["Kazakistan","🇰🇿","Atakan","20,0 milyon","275 milyar $",700,240,55,30,"#2c9fae"],["Portekiz","🇵🇹","Melih","10,5 milyon","300 milyar $",480,250,10,18,"#4a9a74"],["İsviçre","🇨🇭","Aras","8,9 milyon","950 milyar $",535,225,15,12,"#9d8a9f"],["İskoçya","🏴","Baran","5,5 milyon","260 milyar $",500,145,14,16,"#777ab9"]];
+const countries=[
+["ABD","🇺🇸","Uçgun","335,0 milyon","28.500 milyar $",190,185,65,48,"#2868ad"],
+["Çin","🇨🇳","Toprak","1.410 milyon","18.500 milyar $",760,235,70,48,"#b94139"],
+["Brezilya","🇧🇷","Mirza","213,0 milyon","2.250 milyar $",330,405,48,68,"#26935b"],
+["Meksika","🇲🇽","Selman","132,0 milyon","2.050 milyar $",255,275,38,30,"#29976b"],
+["Japonya","🇯🇵","Seyit","123,0 milyon","4.250 milyar $",900,260,20,35,"#b77b9c"],
+["İran","🇮🇷","Eyüp","92,4 milyon","425 milyar $",660,310,36,32,"#c17c32"],
+["Türkiye","🇹🇷","Ömer","85,5 milyon","1.200 milyar $",585,280,35,20,"#bd3939"],
+["Güney Afrika","🇿🇦","Mustafa","75,3 milyon","395 milyar $",590,460,38,30,"#3c9b73"],
+["İngiltere","🇬🇧","Furkan","68,5 milyon","3.600 milyar $",500,180,15,24,"#6b6db1"],
+["İtalya","🇮🇹","Kerem","58,9 milyon","2.450 milyar $",550,245,18,28,"#4d9b75"],
+["Irak","🇮🇶","Boşta / Komisyon","48,0 milyon","265 milyar $",635,330,28,20,"#8a7950"],
+["Arjantin","🇦🇷","Ediz","46,0 milyon","625 milyar $",290,480,20,40,"#5b8eb9"],
+["Fas","🇲🇦","Mert","38,0 milyon","152,5 milyar $",500,335,26,19,"#ad5541"],
+["Kazakistan","🇰🇿","Atakan","20,0 milyon","275 milyar $",700,240,55,30,"#2c9fae"],
+["Portekiz","🇵🇹","Melih","10,5 milyon","300 milyar $",480,250,10,18,"#4a9a74"],
+["İsviçre","🇨🇭","Aras","8,9 milyon","950 milyar $",535,225,15,12,"#9d8a9f"],
+["İskoçya","🏴","Baran","5,5 milyon","260 milyar $",500,145,14,16,"#777ab9"]];
 let state=null,selected=6,ws=null,joined=false,me=null;
 const $=id=>document.getElementById(id);
-countries.forEach((c,i)=>{const o=document.createElement('option');o.value=i;o.textContent=c[1]+' '+c[0]+' — '+c[2];$('countrySelect').append(o);const e=document.createElementNS('http://www.w3.org/2000/svg','ellipse');e.setAttribute('cx',c[5]);e.setAttribute('cy',c[6]);e.setAttribute('rx',c[7]);e.setAttribute('ry',c[8]);e.setAttribute('fill',c[9]);e.setAttribute('class','country'+(i===6?' sel':''));e.onclick=()=>selectCountry(i);$('countryShapes').append(e);const t=document.createElementNS('http://www.w3.org/2000/svg','text');t.setAttribute('x',c[5]);t.setAttribute('y',c[6]+4);t.setAttribute('text-anchor','middle');t.setAttribute('class','maplabel');t.textContent=c[1];$('countryShapes').append(t)});
-function selectCountry(i){selected=i;$('countrySelect').value=i;document.querySelectorAll('.country').forEach((e,j)=>e.classList.toggle('sel',j===i));const c=countries[i];const live=state?.countries?.[c[0]];$('cName').textContent=c[1]+' '+c[0];$('cPlayer').textContent=live?.leader||c[2];$('cPop').textContent=live?fmt(live.pop)+' milyon':c[3];$('cGdp').textContent=live?fmt(live.gdp)+' milyar 
-function fmt(n){return Number(n).toLocaleString('tr-TR',{maximumFractionDigits:1})}
-function connect(){const proto=location.protocol==='https:'?'wss':'ws';ws=new WebSocket(proto+'://'+location.host);ws.onopen=()=>{$('dot').classList.add('on');$('conn').textContent='Sunucuya bağlı';$('serverStatus').textContent='WebSocket bağlantısı açık.'};ws.onclose=()=>{$('dot').classList.remove('on');$('conn').textContent='Bağlantı kesildi';joined=false;setTimeout(connect,3000)};ws.onerror=()=>{$('conn').textContent='Sunucuya erişilemiyor'};ws.onmessage=e=>{const m=JSON.parse(e.data);if(m.type==='snapshot'){state=m;render()}if(m.type==='joined'){joined=true;me=m.country;const idx=countries.findIndex(c=>c[0]===me);if(idx>=0)selectCountry(idx);$('joinStatus').textContent=me+' olarak bağlandın.';$('joinStatus').className='playerbadge';send({type:'request_snapshot'});}if(m.type==='error')$('joinStatus').textContent=m.message;if(m.type==='chat')addChat(m.message);if(m.type==='event'){$('actionStatus').textContent=m.message;addChat('🌐 '+m.message)}}}
-function send(obj){if(ws&&ws.readyState===1)ws.send(JSON.stringify(obj));else $('joinStatus').textContent='Sunucu bağlantısı yok.'}
-function drawAICountries(){let layer=$('aiMarkers');if(!layer){layer=document.createElementNS('http://www.w3.org/2000/svg','g');layer.setAttribute('id','aiMarkers');$('countryShapes').parentNode.append(layer)}layer.innerHTML='';for(const c of Object.values(state.countries)){if(!c.ai||!Number.isFinite(Number(c.lat))||!Number.isFinite(Number(c.lon)))continue;const x=(Number(c.lon)+180)/360*1000,y=(90-Number(c.lat))/180*540;const dot=document.createElementNS('http://www.w3.org/2000/svg','circle');dot.setAttribute('cx',x);dot.setAttribute('cy',y);dot.setAttribute('r','3.2');dot.setAttribute('fill','#9db7c8');dot.setAttribute('stroke','#07111e');dot.setAttribute('stroke-width','1');const title=document.createElementNS('http://www.w3.org/2000/svg','title');title.textContent=c.name+' · AI yönetiyor';dot.append(title);layer.append(dot)}}
-function render(){if(!state)return;$('online').textContent=state.online;$('day').textContent='Gün '+state.day+' · '+String(state.hour).padStart(2,'0')+':00';$('countryCount').textContent=Object.keys(state.countries).length;drawAICountries();const active=me||countries[selected][0];const idx=countries.findIndex(c=>c[0]===active);if(idx>=0)selectCountry(idx);$('serverStatus').textContent='Sunucu aktif · '+state.online+' oyuncu bağlı · dünya saati sunucudan geliyor.';if(Array.isArray(state.chat)){const box=$('chat');box.innerHTML='';state.chat.slice(-30).forEach(addChat)}if(Array.isArray(state.events)&&state.events.length)$('actionStatus').textContent=state.events[state.events.length-1]}
+function fmt(n){return Number(n||0).toLocaleString('tr-TR',{maximumFractionDigits:1})}
+countries.forEach((c,i)=>{
+ const o=document.createElement('option');o.value=i;o.textContent=c[1]+' '+c[0]+' — '+c[2];$('countrySelect').append(o);
+ const e=document.createElementNS('http://www.w3.org/2000/svg','ellipse');
+ e.setAttribute('cx',c[5]);e.setAttribute('cy',c[6]);e.setAttribute('rx',c[7]);e.setAttribute('ry',c[8]);e.setAttribute('fill',c[9]);e.setAttribute('class','country'+(i===6?' sel':''));
+ e.addEventListener('click',()=>selectCountry(i));$('countryShapes').append(e);
+ const t=document.createElementNS('http://www.w3.org/2000/svg','text');t.setAttribute('x',c[5]);t.setAttribute('y',c[6]+4);t.setAttribute('text-anchor','middle');t.setAttribute('class','maplabel');t.textContent=c[1];$('countryShapes').append(t);
+});
+function selectCountry(i){
+ selected=i;$('countrySelect').value=String(i);
+ document.querySelectorAll('.country').forEach((e,j)=>e.classList.toggle('sel',j===i));
+ const c=countries[i],live=state?.countries?.[c[0]];
+ $('cName').textContent=c[1]+' '+c[0];$('cPlayer').textContent=live?.leader||c[2];
+ $('cPop').textContent=live?fmt(live.pop)+' milyon':c[3];
+ $('cGdp').textContent=live?fmt(live.gdp)+' milyar $':c[4];
+ $('cTreasury').textContent=live?fmt(live.treasury)+' milyar $':'—';
+ $('cOnline').textContent=live?.online?(live.leader||'Çevrimiçi'):(live?.ai?'Yapay zekâ':'—');
+}
+function send(obj){if(ws&&ws.readyState===WebSocket.OPEN)ws.send(JSON.stringify(obj));else $('joinStatus').textContent='Sunucu bağlantısı yok.'}
 function addChat(s){const p=document.createElement('div');p.textContent=s;$('chat').append(p);$('chat').scrollTop=$('chat').scrollHeight}
-$('joinBtn').onclick=()=>send({type:'join',country:countries[+$('countrySelect').value][0]});
-$('sendBtn').onclick=()=>{const v=$('chatInput').value.trim();if(v){send({type:'chat',message:v});$('chatInput').value=''}};$('chatInput').onkeydown=e=>{if(e.key==='Enter')$('sendBtn').click()};
-document.querySelectorAll('[data-act]').forEach(b=>b.onclick=()=>{if(!joined){$('actionStatus').textContent='Önce ülkenle dünyaya bağlan.';return}send({type:'action',action:b.dataset.act})});
-function showFeature(i){const labels=['Dünya Haritası','Ülke Yönetimi','Ekonomi','Diplomasi','Ticaret','Araştırma','Sanayi','Yasalar'];const p=$('featurePanel');if(i===0){p.style.display='none';document.querySelector('.mapbox').scrollIntoView({behavior:'smooth',block:'center'});return}p.style.display='block';const c=state?.countries?.[me||countries[selected][0]];const all=Object.values(state?.countries||{});let body='';if(i===1)body='<p>Ülke: '+(c?.name||'—')+'</p><p>Lider: '+(c?.leader||'Oyuncu')+'</p><p>Yatırım seviyesi: '+(c?.investment||0)+'</p><p>Araştırma seviyesi: '+(c?.research||0)+'</p>';if(i===2)body='<p>Hazine: '+fmt(c?.treasury||0)+' milyar $</p><p>GSYH: '+fmt(c?.gdp||0)+' milyar $</p><p>Gelir her 15 saniyede bir güncellenir.</p><button class="action" data-act="investment">🏗️ Yatırım (5 Mr $)</button>';if(i===3)body='<p>Diplomatik ilişkiler: '+(c?.relations||0)+'</p><p>Diplomatik temas başlatmak için aşağıdaki işlemi kullan.</p><button class="action" data-act="diplomacy">🤝 Diplomatik temas</button>';if(i===4)body='<p>Ticaret geliri ve ülke hazinesi</p><button class="action" data-act="trade">🚢 Ticaret anlaşması (2 Mr $)</button>';if(i===5)body='<p>Araştırma seviyesi: '+(c?.research||0)+'</p><button class="action" data-act="research">🔬 Araştırma başlat (3 Mr $)</button>';if(i===6)body='<p>Sanayi yatırımları: '+(c?.investment||0)+'</p><button class="action" data-act="investment">🏭 Sanayi yatırımı (5 Mr $)</button>';if(i===7)body='<p>Yasa sistemi henüz temel sürümde. Ülke yönetimi ve ekonomi kararları sunucuya kaydedilir.</p>';p.innerHTML='<h3>'+labels[i]+'</h3>'+body+'<p class="notice">Bu panel seçtiğin ülkenin canlı sunucu verilerini gösterir.</p>';p.querySelectorAll('[data-act]').forEach(b=>b.onclick=()=>send({type:'action',action:b.dataset.act}));p.scrollIntoView({behavior:'smooth',block:'start'})}
-document.querySelectorAll('.nav button').forEach((b,i)=>b.onclick=()=>{document.querySelectorAll('.nav button').forEach(x=>x.style.borderColor='');b.style.borderColor='var(--gold)';showFeature(i)});
-connect();
-</script><script>
-if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}))}
-</script></body></html>:c[4];$('cTreasury').textContent=live?fmt(live.treasury)+' milyar 
-function fmt(n){return Number(n).toLocaleString('tr-TR',{maximumFractionDigits:1})}
-function connect(){const proto=location.protocol==='https:'?'wss':'ws';ws=new WebSocket(proto+'://'+location.host);ws.onopen=()=>{$('dot').classList.add('on');$('conn').textContent='Sunucuya bağlı';$('serverStatus').textContent='WebSocket bağlantısı açık.'};ws.onclose=()=>{$('dot').classList.remove('on');$('conn').textContent='Bağlantı kesildi';joined=false;setTimeout(connect,3000)};ws.onerror=()=>{$('conn').textContent='Sunucuya erişilemiyor'};ws.onmessage=e=>{const m=JSON.parse(e.data);if(m.type==='snapshot'){state=m;render()}if(m.type==='joined'){joined=true;me=m.country;$('joinStatus').textContent=me+' olarak bağlandın.';$('joinStatus').className='playerbadge';}if(m.type==='error')$('joinStatus').textContent=m.message;if(m.type==='chat')addChat(m.message);if(m.type==='event'){$('actionStatus').textContent=m.message;addChat('🌐 '+m.message)}}}
-function send(obj){if(ws&&ws.readyState===1)ws.send(JSON.stringify(obj));else $('joinStatus').textContent='Sunucu bağlantısı yok.'}
-function drawAICountries(){let layer=$('aiMarkers');if(!layer){layer=document.createElementNS('http://www.w3.org/2000/svg','g');layer.setAttribute('id','aiMarkers');$('countryShapes').parentNode.append(layer)}layer.innerHTML='';for(const c of Object.values(state.countries)){if(!c.ai||!Number.isFinite(Number(c.lat))||!Number.isFinite(Number(c.lon)))continue;const x=(Number(c.lon)+180)/360*1000,y=(90-Number(c.lat))/180*540;const dot=document.createElementNS('http://www.w3.org/2000/svg','circle');dot.setAttribute('cx',x);dot.setAttribute('cy',y);dot.setAttribute('r','3.2');dot.setAttribute('fill','#9db7c8');dot.setAttribute('stroke','#07111e');dot.setAttribute('stroke-width','1');const title=document.createElementNS('http://www.w3.org/2000/svg','title');title.textContent=c.name+' · AI yönetiyor';dot.append(title);layer.append(dot)}}
-function render(){if(!state)return;$('online').textContent=state.online;$('day').textContent='Gün '+state.day+' · '+String(state.hour).padStart(2,'0')+':00';$('countryCount').textContent=Object.keys(state.countries).length;selectCountry(selected);$('serverStatus').textContent='Sunucu aktif · '+state.online+' oyuncu bağlı · dünya saati sunucudan geliyor.';if(Array.isArray(state.chat)){const box=$('chat');box.innerHTML='';state.chat.slice(-30).forEach(addChat)}if(Array.isArray(state.events)&&state.events.length)$('actionStatus').textContent=state.events[state.events.length-1]}
-function addChat(s){const p=document.createElement('div');p.textContent=s;$('chat').append(p);$('chat').scrollTop=$('chat').scrollHeight}
-$('joinBtn').onclick=()=>send({type:'join',country:countries[+$('countrySelect').value][0]});
-$('sendBtn').onclick=()=>{const v=$('chatInput').value.trim();if(v){send({type:'chat',message:v});$('chatInput').value=''}};$('chatInput').onkeydown=e=>{if(e.key==='Enter')$('sendBtn').click()};
-document.querySelectorAll('[data-act]').forEach(b=>b.onclick=()=>{if(!joined){$('actionStatus').textContent='Önce ülkenle dünyaya bağlan.';return}send({type:'action',action:b.dataset.act})});
-document.querySelectorAll('.nav button').forEach((b,i)=>b.onclick=()=>{document.querySelectorAll('.nav button').forEach(x=>x.style.borderColor='');b.style.borderColor='var(--gold)';const labels=['Dünya haritası','Ülke yönetimi','Ekonomi','Diplomasi','Ticaret','Araştırma','Sanayi','Yasalar'];$('actionStatus').textContent=labels[i]+' bölümü seçildi. Bu bölümün ayrıntılı yönetim ekranı sonraki geliştirme aşamasında.';if(i===0)document.querySelector('.mapbox').scrollIntoView({behavior:'smooth',block:'center'});else document.querySelector('.side').scrollIntoView({behavior:'smooth',block:'start'})});
-connect();
-</script><script>
-if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}))}
-</script></body></html>:'—';$('cOnline').textContent=live?.online?(live.leader||'Çevrimiçi'):(live?.ai?'Yapay zekâ':'—');$('countrySelect').value=i}
-function fmt(n){return Number(n).toLocaleString('tr-TR',{maximumFractionDigits:1})}
-function connect(){const proto=location.protocol==='https:'?'wss':'ws';ws=new WebSocket(proto+'://'+location.host);ws.onopen=()=>{$('dot').classList.add('on');$('conn').textContent='Sunucuya bağlı';$('serverStatus').textContent='WebSocket bağlantısı açık.'};ws.onclose=()=>{$('dot').classList.remove('on');$('conn').textContent='Bağlantı kesildi';joined=false;setTimeout(connect,3000)};ws.onerror=()=>{$('conn').textContent='Sunucuya erişilemiyor'};ws.onmessage=e=>{const m=JSON.parse(e.data);if(m.type==='snapshot'){state=m;render()}if(m.type==='joined'){joined=true;me=m.country;$('joinStatus').textContent=me+' olarak bağlandın.';$('joinStatus').className='playerbadge';}if(m.type==='error')$('joinStatus').textContent=m.message;if(m.type==='chat')addChat(m.message);if(m.type==='event'){$('actionStatus').textContent=m.message;addChat('🌐 '+m.message)}}}
-function send(obj){if(ws&&ws.readyState===1)ws.send(JSON.stringify(obj));else $('joinStatus').textContent='Sunucu bağlantısı yok.'}
-function drawAICountries(){let layer=$('aiMarkers');if(!layer){layer=document.createElementNS('http://www.w3.org/2000/svg','g');layer.setAttribute('id','aiMarkers');$('countryShapes').parentNode.append(layer)}layer.innerHTML='';for(const c of Object.values(state.countries)){if(!c.ai||!Number.isFinite(Number(c.lat))||!Number.isFinite(Number(c.lon)))continue;const x=(Number(c.lon)+180)/360*1000,y=(90-Number(c.lat))/180*540;const dot=document.createElementNS('http://www.w3.org/2000/svg','circle');dot.setAttribute('cx',x);dot.setAttribute('cy',y);dot.setAttribute('r','3.2');dot.setAttribute('fill','#9db7c8');dot.setAttribute('stroke','#07111e');dot.setAttribute('stroke-width','1');const title=document.createElementNS('http://www.w3.org/2000/svg','title');title.textContent=c.name+' · AI yönetiyor';dot.append(title);layer.append(dot)}}
-function render(){if(!state)return;$('online').textContent=state.online;$('day').textContent='Gün '+state.day+' · '+String(state.hour).padStart(2,'0')+':00';$('countryCount').textContent=Object.keys(state.countries).length;selectCountry(selected);$('serverStatus').textContent='Sunucu aktif · '+state.online+' oyuncu bağlı · dünya saati sunucudan geliyor.';if(Array.isArray(state.chat)){const box=$('chat');box.innerHTML='';state.chat.slice(-30).forEach(addChat)}if(Array.isArray(state.events)&&state.events.length)$('actionStatus').textContent=state.events[state.events.length-1]}
-function addChat(s){const p=document.createElement('div');p.textContent=s;$('chat').append(p);$('chat').scrollTop=$('chat').scrollHeight}
-$('joinBtn').onclick=()=>send({type:'join',country:countries[+$('countrySelect').value][0]});
-$('sendBtn').onclick=()=>{const v=$('chatInput').value.trim();if(v){send({type:'chat',message:v});$('chatInput').value=''}};$('chatInput').onkeydown=e=>{if(e.key==='Enter')$('sendBtn').click()};
-document.querySelectorAll('[data-act]').forEach(b=>b.onclick=()=>{if(!joined){$('actionStatus').textContent='Önce ülkenle dünyaya bağlan.';return}send({type:'action',action:b.dataset.act})});
-document.querySelectorAll('.nav button').forEach((b,i)=>b.onclick=()=>{document.querySelectorAll('.nav button').forEach(x=>x.style.borderColor='');b.style.borderColor='var(--gold)';const labels=['Dünya haritası','Ülke yönetimi','Ekonomi','Diplomasi','Ticaret','Araştırma','Sanayi','Yasalar'];$('actionStatus').textContent=labels[i]+' bölümü seçildi. Bu bölümün ayrıntılı yönetim ekranı sonraki geliştirme aşamasında.';if(i===0)document.querySelector('.mapbox').scrollIntoView({behavior:'smooth',block:'center'});else document.querySelector('.side').scrollIntoView({behavior:'smooth',block:'start'})});
-connect();
-</script><script>
+function render(){
+ if(!state)return;
+ $('online').textContent=state.online;$('day').textContent='Gün '+state.day+' · '+String(state.hour).padStart(2,'0')+':00';
+ $('countryCount').textContent=Object.keys(state.countries||{}).length;
+ if(me){const i=countries.findIndex(c=>c[0]===me);if(i>=0)selectCountry(i)}else selectCountry(selected);
+ $('serverStatus').textContent='Sunucu aktif · '+state.online+' oyuncu bağlı.';
+ $('chat').innerHTML='';(state.chat||[]).slice(-30).forEach(addChat);
+}
+function connect(){
+ const proto=location.protocol==='https:'?'wss':'ws';
+ ws=new WebSocket(proto+'://'+location.host);
+ ws.onopen=()=>{$('dot').classList.add('on');$('conn').textContent='Sunucuya bağlı';$('serverStatus').textContent='WebSocket bağlantısı açık.'};
+ ws.onclose=()=>{$('dot').classList.remove('on');$('conn').textContent='Bağlantı kesildi';joined=false;setTimeout(connect,5000)};
+ ws.onerror=()=>{$('conn').textContent='Sunucuya erişilemiyor'};
+ ws.onmessage=e=>{
+  let m;try{m=JSON.parse(e.data)}catch{return}
+  if(m.type==='snapshot'){state=m;render()}
+  if(m.type==='joined'){joined=true;me=m.country;$('joinStatus').textContent=me+' olarak bağlandın.';$('joinStatus').className='playerbadge';send({type:'request_snapshot'})}
+  if(m.type==='error')$('joinStatus').textContent=m.message;
+  if(m.type==='chat')addChat(m.message);
+  if(m.type==='event'){$('actionStatus').textContent=m.message;addChat('🌐 '+m.message)}
+ };
+}
+$('countrySelect').addEventListener('change',e=>selectCountry(Number(e.target.value)));
+$('joinBtn').addEventListener('click',()=>{const c=countries[Number($('countrySelect').value)];if(c)send({type:'join',country:c[0]})});
+$('sendBtn').addEventListener('click',()=>{const v=$('chatInput').value.trim();if(v){send({type:'chat',message:v});$('chatInput').value=''}});
+$('chatInput').addEventListener('keydown',e=>{if(e.key==='Enter')$('sendBtn').click()});
+document.querySelectorAll('[data-act]').forEach(b=>b.addEventListener('click',()=>{
+ if(!joined){$('actionStatus').textContent='Önce ülkenle dünyaya bağlan.';return}
+ send({type:'action',action:b.dataset.act});
+}));
+function showFeature(i){
+ const labels=['Dünya Haritası','Ülke Yönetimi','Ekonomi','Diplomasi','Ticaret','Araştırma','Sanayi','Yasalar'];
+ const p=$('featurePanel');
+ if(i===0){p.style.display='none';document.querySelector('.mapbox').scrollIntoView({behavior:'smooth',block:'center'});return}
+ p.style.display='block';
+ const c=state?.countries?.[me||countries[selected][0]];
+ let body='';
+ if(i===1)body='<p>Ülke: '+(c?.name||countries[selected][0])+'</p><p>Lider: '+(c?.leader||countries[selected][2])+'</p><p>Yatırım seviyesi: '+(c?.investment||0)+'</p><p>Araştırma seviyesi: '+(c?.research||0)+'</p>';
+ if(i===2)body='<p>Hazine: '+fmt(c?.treasury)+' milyar $</p><p>GSYH: '+fmt(c?.gdp)+' milyar $</p><p>Gelir sunucu tarafından periyodik eklenir.</p>';
+ if(i===3)body='<p>Diplomatik ilişki puanı: '+(c?.relations||0)+'</p>';
+ if(i===4)body='<p>Ticaret işlemleri ülke hazinesini etkiler.</p>';
+ if(i===5)body='<p>Araştırma seviyesi: '+(c?.research||0)+'</p>';
+ if(i===6)body='<p>Yatırım seviyesi: '+(c?.investment||0)+'</p>';
+ if(i===7)body='<p>Yasa sistemi henüz uygulanmadı.</p>';
+ p.innerHTML='<h3>'+labels[i]+'</h3>'+body+'<p class="notice">İşlemler için önce ülkenle sunucuya bağlan.</p>';
+ p.scrollIntoView({behavior:'smooth',block:'start'});
+}
+document.querySelectorAll('.nav button').forEach((b,i)=>b.addEventListener('click',()=>{document.querySelectorAll('.nav button').forEach(x=>x.style.borderColor='');b.style.borderColor='var(--gold)';showFeature(i)}));
+selectCountry(6);connect();
+</script>
+<script>
 if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}))}
 </script></body></html>
