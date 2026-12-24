@@ -120,7 +120,8 @@ function connect(){
   if(m.type==='private_note'){inbox.push(m.note);const p=$('featureStatus');if(p)p.textContent='Yeni özel diplomasi bildirimi: '+(m.note.message||'Gizli protokol teklifi')}
  };
 }
-$('countrySelect').addEventListener('change',e=>{const i=Number.parseInt(e.target.value,10);if(Number.isInteger(i))selectCountry(i)});document.querySelectorAll('[data-country]').forEach(b=>b.addEventListener('click',()=>selectCountry(Number(b.dataset.country))));
+$('countrySelect').addEventListener('change',e=>{const i=Number.parseInt(e.target.value,10);if(Number.isInteger(i))selectCountry(i)});
+document.querySelectorAll('.nav button[data-page]').forEach(button=>button.addEventListener('click',()=>openPage(Number(button.dataset.page))));document.querySelectorAll('[data-country]').forEach(b=>b.addEventListener('click',()=>selectCountry(Number(b.dataset.country))));
 $('joinBtn').addEventListener('click',()=>{const c=countries[Number($('countrySelect').value)],pin=$('countryPin').value.trim();if(!c)return;if(!/^\d{4,8}$/.test(pin)){$('joinStatus').textContent='Lütfen 4–8 haneli sayısal PIN gir.';return}send({type:'join',country:c[0],pin})});
 $('sendBtn').addEventListener('click',()=>{const v=$('chatInput').value.trim();if(v){send({type:'chat',message:v});$('chatInput').value=''}});
 $('chatInput').addEventListener('keydown',e=>{if(e.key==='Enter')$('sendBtn').click()});
