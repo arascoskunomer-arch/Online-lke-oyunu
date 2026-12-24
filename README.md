@@ -10,6 +10,10 @@ A real-time multiplayer country simulation with 17 player seats and AI-managed c
 - Six-part public-budget allocation with daily effects on stability, support, population, and GDP.
 - Income, corporate, customs, and VAT tax categories.
 - Commodity market indexes for oil, gas, food, rare earth materials, and semiconductors.
+- Hourly in-game clock ticks, daily treasury settlement, and a seven-day country budget ledger.
+- Construction projects: farms, power plants, factories, ports, hospitals, and universities, with operating costs and recurring output.
+- Bilateral trade-route offers, acceptance, timed contracts, and daily settlement.
+- AI countries expand infrastructure, research technology, adjust stability, and send or accept trade-route offers.
 - Bilateral loans with due dates, interest, repayment, and default consequences.
 - Alliances with invitations, acceptance, a five-country cap, and exit.
 - Private diplomacy messages, hidden protocol offers, intelligence reports, economic restrictions, international proposals, voting, and veto.
@@ -21,7 +25,7 @@ A real-time multiplayer country simulation with 17 player seats and AI-managed c
 ## Server
 
 Render Web Service: Node runtime, build `npm install`, start `npm start`.
-The server listens on `process.env.PORT`. Health endpoint: `/health`.
+The server listens on `process.env.PORT`. Health endpoint: `/health` (includes the deployed build identifier and simulation clock).
 A sanitized public world snapshot can be exported from `/snapshot`.
 
 ## Mobile
