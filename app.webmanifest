@@ -1,0 +1,19 @@
+{
+  "name": "UDB World",
+  "short_name": "UDB World",
+  "description": "Online dünya ülkeleri simülasyonu",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#07111e",
+  "theme_color": "#07111e",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
