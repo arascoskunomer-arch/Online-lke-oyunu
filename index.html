@@ -18,7 +18,7 @@ button,input,select{font:inherit}.top{height:70px;display:flex;align-items:cente
 <nav class="nav"><div class="navhead">ANA MENÜ</div><button class="active" data-page="0">🌍 Dünya</button><button data-page="1">🏛️ Yönetim</button><button data-page="2">📊 Ekonomi</button><button data-page="3">🤝 Diplomasi</button><button data-page="4">🚢 Ticaret</button><button data-page="5">🔬 Araştırma</button><button data-page="6">🏭 Sanayi</button><button data-page="7">📜 Yasalar</button><div class="navhead">DÜNYA</div><button data-page="8">📰 Olay akışı</button></nav>
 <main class="main">
 <div class="welcome"><div><div class="eyebrow">GLOBAL STRATEGY • MULTIPLAYER</div><h1>Dünya düzenini sen kur.</h1><p>Ülkeni yönet, ekonomini büyüt, diğer liderlerle anlaş.</p></div><div class="season">SEZON 01 · CANLI DÜNYA</div></div>
-<section class="card join"><label for="countrySelect">ÜLKENİ SEÇ</label><select class="field" id="countrySelect"></select><input class="field" id="countryPin" type="password" inputmode="numeric" maxlength="8" placeholder="4–8 haneli PIN"><button class="primary" id="joinBtn">DÜNYAYA KATIL</button><div class="joinstatus" id="joinStatus">Ülkeni seç, PIN belirle ve dünyaya katıl.</div></section>
+<section class="card join"><label for="countrySelect">ÜLKENİ SEÇ</label><select class="field" id="countrySelect"><option value="0">🇺🇸 ABD — Uçgun</option><option value="1">🇨🇳 Çin — Toprak</option><option value="2">🇧🇷 Brezilya — Mirza</option><option value="3">🇲🇽 Meksika — Selman</option><option value="4">🇯🇵 Japonya — Seyit</option><option value="5">🇮🇷 İran — Eyüp</option><option value="6">🇹🇷 Türkiye — Ömer</option><option value="7">🇿🇦 Güney Afrika — Mustafa</option><option value="8">🇬🇧 İngiltere — Furkan</option><option value="9">🇮🇹 İtalya — Kerem</option><option value="10">🇮🇶 Irak — Boşta / Komisyon</option><option value="11">🇦🇷 Arjantin — Ediz</option><option value="12">🇲🇦 Fas — Mert</option><option value="13">🇰🇿 Kazakistan — Atakan</option><option value="14">🇵🇹 Portekiz — Melih</option><option value="15">🇨🇭 İsviçre — Aras</option><option value="16">🏴 İskoçya — Baran</option></select><input class="field" id="countryPin" type="password" inputmode="numeric" maxlength="8" placeholder="4–8 haneli PIN"><button class="primary" id="joinBtn">DÜNYAYA KATIL</button><div class="joinstatus" id="joinStatus">Ülkeni seç, PIN belirle ve dünyaya katıl.</div></section>
 <section class="card feature" id="featurePanel"></section>
 <section class="card mapcard"><div class="maphead"><h2>🌐 CANLI DÜNYA HARİTASI</h2><div class="maptools"><button class="tool" id="zoomOut">−</button><button class="tool" id="zoomReset">Sıfırla</button><button class="tool" id="zoomIn">+</button></div></div><div class="mapwrap"><svg class="map" id="worldMap" viewBox="0 0 1000 540"><rect width="1000" height="540" fill="#092239"/><g class="land"><path d="M65 130 120 65 270 80 330 155 290 240 235 270 190 320 115 270Z"/><path d="m265 300 85-15 55 70-15 100-65 65-55-80Z"/><path d="m450 100 90-30 80 45-25 80-60 35-60-55Z"/><path d="m540 190 110-50 140 0 125 85-25 100-120 35-90-50-85 35-75-65Z"/><path d="m480 320 100-25 75 60-20 110-70 55-60-75Z"/><path d="m850 420 85-20 45 40-40 45-80-10Z"/></g><g id="countryShapes"></g></svg><div class="maphint">Haritadaki ülke işaretine dokunarak ülke bilgilerini aç.</div></div></section>
 </main>
@@ -65,7 +65,6 @@ function selectCountry(i){
 function buildMap(){
  const layer=$('countryShapes');
  countries.forEach((c,i)=>{
-  const option=document.createElement('option');option.value=String(i);option.textContent=c[1]+' '+c[0]+' — '+c[2];$('countrySelect').append(option);
   const g=document.createElementNS('http://www.w3.org/2000/svg','g');
   const e=document.createElementNS('http://www.w3.org/2000/svg','ellipse');
   e.setAttribute('cx',c[5]);e.setAttribute('cy',c[6]);e.setAttribute('rx',Math.max(17,c[7]));e.setAttribute('ry',Math.max(15,c[8]));
@@ -98,7 +97,7 @@ function connect(){
   if(m.type==='event'){if(state)render()}
  };
 }
-$('countrySelect').addEventListener('change',e=>selectCountry(Number(e.target.value)));
+$('countrySelect').addEventListener('change',e=>{const i=Number.parseInt(e.target.value,10);if(Number.isInteger(i))selectCountry(i)});
 $('joinBtn').addEventListener('click',()=>{const c=countries[Number($('countrySelect').value)],pin=$('countryPin').value.trim();if(!c)return;if(!/^\d{4,8}$/.test(pin)){$('joinStatus').textContent='Lütfen 4–8 haneli sayısal PIN gir.';return}send({type:'join',country:c[0],pin})});
 $('sendBtn').addEventListener('click',()=>{const v=$('chatInput').value.trim();if(v){send({type:'chat',message:v});$('chatInput').value=''}});
 $('chatInput').addEventListener('keydown',e=>{if(e.key==='Enter')$('sendBtn').click()});
@@ -125,5 +124,5 @@ function openPage(i){
 document.querySelectorAll('.nav button').forEach(b=>b.addEventListener('click',()=>openPage(Number(b.dataset.page))));
 function setZoom(v){zoom=Math.max(1,Math.min(2.2,v));$('countryShapes').setAttribute('transform','translate(500 270) scale('+zoom+') translate(-500 -270)')}
 $('zoomIn').onclick=()=>setZoom(zoom+.2);$('zoomOut').onclick=()=>setZoom(zoom-.2);$('zoomReset').onclick=()=>setZoom(1);
-buildMap();selectCountry(6);connect();
+buildMap();$('countrySelect').value=String(selected);selectCountry(selected);connect();
 </script></body></html>
